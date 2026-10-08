@@ -64,7 +64,7 @@ onMounted(() => {
 
                     <button
                         @click="calculate"
-                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold uppercase transition"
+                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold transition"
                     >
                         Wykonaj rozkład LU i rozwiąż
                     </button>

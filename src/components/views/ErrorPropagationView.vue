@@ -160,9 +160,9 @@ onMounted(() => {
 
                     <button
                         @click="calculate"
-                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold tracking-wider uppercase transition active:translate-y-0.5"
+                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold tracking-wider transition active:translate-y-0.5"
                     >
-                        Oblicz niepewność i wygeneruj wykres
+                        Wygeneruj wykres
                     </button>
                 </div>
             </div>

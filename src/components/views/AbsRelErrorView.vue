@@ -193,9 +193,9 @@ onMounted(() => {
 
                     <button
                         @click="calculate"
-                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold tracking-wider uppercase transition"
+                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold tracking-wider transition"
                     >
-                        Oblicz błędy i wygeneruj wykres
+                        Wygeneruj wykres
                     </button>
                 </div>
             </div>
