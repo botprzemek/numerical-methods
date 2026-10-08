@@ -1,0 +1,10 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "numerical-methods"
+compatibility_date = "2026-10-06"
+upload_source_maps = true
+
+[assets]
+directory = "./dist"
+
+[observability]
+enabled = true
