@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+/* FONTS */
+
+/* google-sans-regular - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans";
+    font-style: normal;
+    font-weight: 400;
+    src:
+        url("/fonts/google-sans-v71-latin-ext-regular.woff2") format("woff2"),
+        url("/fonts/google-sans-v71-latin-ext-regular.ttf") format("truetype");
+}
+
+/* google-sans-italic - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans";
+    font-style: italic;
+    font-weight: 400;
+    src:
+        url("/fonts/google-sans-v71-latin-ext-italic.woff2") format("woff2"),
+        url("/fonts/google-sans-v71-latin-ext-italic.ttf") format("truetype");
+}
+
+/* google-sans-700 - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans";
+    font-style: normal;
+    font-weight: 700;
+    src:
+        url("/fonts/google-sans-v71-latin-ext-700.woff2") format("woff2"),
+        url("/fonts/google-sans-v71-latin-ext-700.ttf") format("truetype");
+}
+
+/* google-sans-700italic - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans";
+    font-style: italic;
+    font-weight: 700;
+    src:
+        url("/fonts/google-sans-v71-latin-ext-700italic.woff2") format("woff2"),
+        url("/fonts/google-sans-v71-latin-ext-700italic.ttf") format("truetype");
+}
+
+/* google-sans-code-regular - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans Code";
+    font-style: normal;
+    font-weight: 400;
+    src:
+        url("/fonts/google-sans-code-v22-latin-ext-regular.woff2")
+            format("woff2"),
+        url("/fonts/google-sans-code-v22-latin-ext-regular.ttf")
+            format("truetype");
+}
+
+/* google-sans-code-italic - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans Code";
+    font-style: italic;
+    font-weight: 400;
+    src:
+        url("/fonts/google-sans-code-v22-latin-ext-italic.woff2")
+            format("woff2"),
+        url("/fonts/google-sans-code-v22-latin-ext-italic.ttf")
+            format("truetype");
+}
+
+/* google-sans-code-700 - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans Code";
+    font-style: normal;
+    font-weight: 700;
+    src:
+        url("/fonts/google-sans-code-v22-latin-ext-700.woff2") format("woff2"),
+        url("/fonts/google-sans-code-v22-latin-ext-700.ttf") format("truetype");
+}
+
+/* google-sans-code-700italic - latin-ext */
+@font-face {
+    font-display: swap;
+    font-family: "Google Sans Code";
+    font-style: italic;
+    font-weight: 700;
+    src:
+        url("/fonts/google-sans-code-v22-latin-ext-700italic.woff2")
+            format("woff2"),
+        url("/fonts/google-sans-code-v22-latin-ext-700italic.ttf")
+            format("truetype");
+}
+
+@theme {
+    /* google-sans-regular - latin-ext */
+    --font-display: "Google Sans", "sans-serif";
+    --font-code: "Google Sans Code", "sans-serif";
+
+    /* Tła i bazy (odcienie beżu/papieru) */
+    --color-analog-bg: #cbbba3;
+    --color-analog-paper: #d5c8b3;
+    --color-analog-paper-light: #e0d5c3;
+
+    /* Ciemne panele / terminale */
+    --color-analog-dark: #1f2022;
+    --color-analog-dark-soft: #28292c;
+
+    /* Szarości i elementy interfejsu (zakładki, tła boczne) */
+    --color-analog-olive: #7d8172;
+    --color-analog-gray: #5e605d;
+    --color-analog-gray-light: #a3a195;
+
+    /* Akcenty (pomarańcz / czerwień) */
+    --color-analog-orange: #ff5028;
+    --color-analog-orange-dark: #d93d18;
+}
