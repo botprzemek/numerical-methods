@@ -96,118 +96,118 @@ const categories = ref<MethodCategory[]>([
             },
         ],
     },
-    {
-        id: "linear-equations",
-        title: "Układy równań liniowych",
-        methods: [
-            {
-                id: "gauss-elimination",
-                name: "Eliminacja Gaussa",
-                strategy: strategies["gauss-elimination"],
-            },
-            {
-                id: "lu-decomposition",
-                name: "Rozkład LU",
-                strategy: strategies["lu-decomposition"],
-            },
-        ],
-    },
-    {
-        id: "interpolation",
-        title: "Interpolacja",
-        methods: [
-            {
-                id: "lagrange-interpolation",
-                name: "Interpolacja Lagrange’a",
-                strategy: strategies["lagrange-interpolation"],
-            },
-            {
-                id: "newton-interpolation",
-                name: "Interpolacja Newtona",
-                strategy: strategies["newton-interpolation"],
-            },
-        ],
-    },
-    {
-        id: "approximation",
-        title: "Aproksymacja",
-        methods: [
-            {
-                id: "linear-least-squares",
-                name: "Metoda Najmniejszych Kwadratów",
-                strategy: strategies["linear-least-squares"],
-            },
-            {
-                id: "poly-approx",
-                name: "Aproksymacja wielomianowa",
-                strategy: strategies["poly-approx"],
-            },
-        ],
-    },
-    {
-        id: "nonlinear-equations",
-        title: "Równania nieliniowe",
-        methods: [
-            {
-                id: "bisection-method",
-                name: "Metoda bisekcji",
-                strategy: strategies["bisection-method"],
-            },
-            {
-                id: "newton-method",
-                name: "Metoda Newtona (stycznych)",
-                strategy: strategies["newton-method"],
-            },
-        ],
-    },
-    {
-        id: "integration",
-        title: "Całkowanie numeryczne",
-        methods: [
-            {
-                id: "newton-cotes",
-                name: "Kwadratury Newtona-Cotesa",
-                strategy: strategies["newton-cotes"],
-            },
-            {
-                id: "gauss-quad",
-                name: "Kwadratury Gaussa",
-                strategy: strategies["gauss-quad"],
-            },
-        ],
-    },
-    {
-        id: "differentiation",
-        title: "Różniczkowanie numeryczne",
-        methods: [
-            {
-                id: "forward-diff",
-                name: "Różnica w przód",
-                strategy: strategies["forward-diff"],
-            },
-            {
-                id: "central-diff",
-                name: "Różnica centralna",
-                strategy: strategies["central-diff"],
-            },
-        ],
-    },
-    {
-        id: "ode",
-        title: "Równania różniczkowe (ODE)",
-        methods: [
-            {
-                id: "euler",
-                name: "Metoda Eulera",
-                strategy: strategies["euler"],
-            },
-            {
-                id: "rk4",
-                name: "Metoda Rungego-Kutty (RK4)",
-                strategy: strategies["rk4"],
-            },
-        ],
-    },
+    // {
+    //     id: "linear-equations",
+    //     title: "Układy równań liniowych",
+    //     methods: [
+    //         {
+    //             id: "gauss-elimination",
+    //             name: "Eliminacja Gaussa",
+    //             strategy: strategies["gauss-elimination"],
+    //         },
+    //         {
+    //             id: "lu-decomposition",
+    //             name: "Rozkład LU",
+    //             strategy: strategies["lu-decomposition"],
+    //         },
+    //     ],
+    // },
+    // {
+    //     id: "interpolation",
+    //     title: "Interpolacja",
+    //     methods: [
+    //         {
+    //             id: "lagrange-interpolation",
+    //             name: "Interpolacja Lagrange’a",
+    //             strategy: strategies["lagrange-interpolation"],
+    //         },
+    //         {
+    //             id: "newton-interpolation",
+    //             name: "Interpolacja Newtona",
+    //             strategy: strategies["newton-interpolation"],
+    //         },
+    //     ],
+    // },
+    // {
+    //     id: "approximation",
+    //     title: "Aproksymacja",
+    //     methods: [
+    //         {
+    //             id: "linear-least-squares",
+    //             name: "Metoda Najmniejszych Kwadratów",
+    //             strategy: strategies["linear-least-squares"],
+    //         },
+    //         {
+    //             id: "poly-approx",
+    //             name: "Aproksymacja wielomianowa",
+    //             strategy: strategies["poly-approx"],
+    //         },
+    //     ],
+    // },
+    // {
+    //     id: "nonlinear-equations",
+    //     title: "Równania nieliniowe",
+    //     methods: [
+    //         {
+    //             id: "bisection-method",
+    //             name: "Metoda bisekcji",
+    //             strategy: strategies["bisection-method"],
+    //         },
+    //         {
+    //             id: "newton-method",
+    //             name: "Metoda Newtona (stycznych)",
+    //             strategy: strategies["newton-method"],
+    //         },
+    //     ],
+    // },
+    // {
+    //     id: "integration",
+    //     title: "Całkowanie numeryczne",
+    //     methods: [
+    //         {
+    //             id: "newton-cotes",
+    //             name: "Kwadratury Newtona-Cotesa",
+    //             strategy: strategies["newton-cotes"],
+    //         },
+    //         {
+    //             id: "gauss-quad",
+    //             name: "Kwadratury Gaussa",
+    //             strategy: strategies["gauss-quad"],
+    //         },
+    //     ],
+    // },
+    // {
+    //     id: "differentiation",
+    //     title: "Różniczkowanie numeryczne",
+    //     methods: [
+    //         {
+    //             id: "forward-diff",
+    //             name: "Różnica w przód",
+    //             strategy: strategies["forward-diff"],
+    //         },
+    //         {
+    //             id: "central-diff",
+    //             name: "Różnica centralna",
+    //             strategy: strategies["central-diff"],
+    //         },
+    //     ],
+    // },
+    // {
+    //     id: "ode",
+    //     title: "Równania różniczkowe (ODE)",
+    //     methods: [
+    //         {
+    //             id: "euler",
+    //             name: "Metoda Eulera",
+    //             strategy: strategies["euler"],
+    //         },
+    //         {
+    //             id: "rk4",
+    //             name: "Metoda Rungego-Kutty (RK4)",
+    //             strategy: strategies["rk4"],
+    //         },
+    //     ],
+    // },
 ]);
 
 export function useMethods() {

@@ -3,21 +3,39 @@
 export function parseMathFunction(expression: string): (x: number) => number {
     let sanitized = expression
         .replace(/\s+/g, "")
-        .replace(/(\d)(x)/g, "$1*$2")
-        .replace(/\)/g, ")")
+        // Obsługa mnożenia: 2x -> 2*x, 2( -> 2*(, )x -> )*x
+        .replace(/(\d)(x|\()/g, "$1*$2")
+        .replace(/(\))(x|\d)/g, "$1*$2")
+        // Potęgowanie
         .replace(/\^/g, "**")
-        .replace(/sin/g, "Math.sin")
-        .replace(/cos/g, "Math.cos")
-        .replace(/tan/g, "Math.tan")
-        .replace(/exp/g, "Math.exp")
-        .replace(/ln/g, "Math.log")
-        .replace(/log/g, "Math.log10")
-        .replace(/sqrt/g, "Math.sqrt")
-        .replace(/abs/g, "Math.abs")
-        .replace(/pi/gi, "Math.PI")
-        .replace(/e/gi, "Math.E");
+        // Stałe matematyczne (tylko jako osobne słowa)
+        .replace(/\bpi\b/gi, "Math.PI")
+        .replace(/\be\b/gi, "Math.E")
+        // Funkcje matematyczne (tylko jako osobne słowa)
+        .replace(/\bsin\b/g, "Math.sin")
+        .replace(/\bcos\b/g, "Math.cos")
+        .replace(/\btan\b/g, "Math.tan")
+        .replace(/\bexp\b/g, "Math.exp")
+        .replace(/\bln\b/g, "Math.log")
+        .replace(/\blog\b/g, "Math.log10")
+        .replace(/\bsqrt\b/g, "Math.sqrt")
+        .replace(/\babs\b/g, "Math.abs");
 
-    return new Function("x", `return ${sanitized};`) as (x: number) => number;
+    try {
+        const fn = new Function(
+            "x",
+            `"use strict"; return (${sanitized});`,
+        ) as (x: number) => number;
+        return (xVal: number) => {
+            const res = fn(xVal);
+            if (typeof res !== "number" || isNaN(res)) {
+                throw new Error("Nieprawidłowy wynik ewaluacji (NaN)");
+            }
+            return res;
+        };
+    } catch (err) {
+        throw new Error(`Błąd składni funkcji: ${expression}`);
+    }
 }
 
 export function parseODEFunction(
@@ -25,16 +43,32 @@ export function parseODEFunction(
 ): (x: number, y: number) => number {
     let sanitized = expression
         .replace(/\s+/g, "")
-        .replace(/(\d)([xy])/g, "$1*$2")
+        .replace(/(\d)([xy]|\()/g, "$1*$2")
+        .replace(/(\))([xy]|\d)/g, "$1*$2")
         .replace(/\^/g, "**")
-        .replace(/sin/g, "Math.sin")
-        .replace(/cos/g, "Math.cos")
-        .replace(/exp/g, "Math.exp")
-        .replace(/ln/g, "Math.log")
-        .replace(/sqrt/g, "Math.sqrt");
+        .replace(/\bpi\b/gi, "Math.PI")
+        .replace(/\be\b/gi, "Math.E")
+        .replace(/\bsin\b/g, "Math.sin")
+        .replace(/\bcos\b/g, "Math.cos")
+        .replace(/\btan\b/g, "Math.tan")
+        .replace(/\bexp\b/g, "Math.exp")
+        .replace(/\bln\b/g, "Math.log")
+        .replace(/\bsqrt\b/g, "Math.sqrt");
 
-    return new Function("x", "y", `return ${sanitized};`) as (
-        x: number,
-        y: number,
-    ) => number;
+    try {
+        const fn = new Function(
+            "x",
+            "y",
+            `"use strict"; return (${sanitized});`,
+        ) as (x: number, y: number) => number;
+        return (xVal: number, yVal: number) => {
+            const res = fn(xVal, yVal);
+            if (typeof res !== "number" || isNaN(res)) {
+                throw new Error("Nieprawidłowy wynik ewaluacji (NaN)");
+            }
+            return res;
+        };
+    } catch (err) {
+        throw new Error(`Błąd składni funkcji ODE: ${expression}`);
+    }
 }
