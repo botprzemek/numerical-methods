@@ -96,22 +96,22 @@ const categories = ref<MethodCategory[]>([
             },
         ],
     },
-    // {
-    //     id: "linear-equations",
-    //     title: "Układy równań liniowych",
-    //     methods: [
-    //         {
-    //             id: "gauss-elimination",
-    //             name: "Eliminacja Gaussa",
-    //             strategy: strategies["gauss-elimination"],
-    //         },
-    //         {
-    //             id: "lu-decomposition",
-    //             name: "Rozkład LU",
-    //             strategy: strategies["lu-decomposition"],
-    //         },
-    //     ],
-    // },
+    {
+        id: "linear-equations",
+        title: "Układy równań liniowych",
+        methods: [
+            {
+                id: "gauss-elimination",
+                name: "Eliminacja Gaussa",
+                strategy: strategies["gauss-elimination"],
+            },
+            {
+                id: "lu-decomposition",
+                name: "Rozkład LU",
+                strategy: strategies["lu-decomposition"],
+            },
+        ],
+    },
     // {
     //     id: "interpolation",
     //     title: "Interpolacja",

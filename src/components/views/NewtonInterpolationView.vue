@@ -77,9 +77,7 @@ onMounted(() => {
             <div
                 class="border-analog-dark/20 bg-analog-paper rounded-xl border p-4"
             >
-                <h3
-                    class="text-analog-dark mb-4 text-sm font-bold tracking-wider uppercase"
-                >
+                <h3 class="text-analog-dark mb-4 text-sm font-bold uppercase">
                     Dane wejściowe
                 </h3>
 
@@ -195,7 +193,7 @@ onMounted(() => {
 
                     <button
                         @click="calculate"
-                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold tracking-wider transition active:translate-y-0.5"
+                        class="bg-analog-orange text-analog-dark hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold transition active:translate-y-0.5"
                     >
                         Oblicz ilorazy i wygeneruj wykres
                     </button>
@@ -207,9 +205,7 @@ onMounted(() => {
                 v-if="result"
                 class="border-analog-dark/20 bg-analog-paper space-y-4 rounded-xl border p-4"
             >
-                <h3
-                    class="text-analog-dark text-sm font-bold tracking-wider uppercase"
-                >
+                <h3 class="text-analog-dark text-sm font-bold uppercase">
                     Wyniki i Wizualizacja
                 </h3>
 

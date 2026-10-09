@@ -39,9 +39,7 @@ const activeCategoryTitle = computed(() => {
             <!-- 1. Górny Lewy Róg (Namiary na aplikację) -->
             <div class="flex h-full w-80 items-center px-6 backdrop-blur-md">
                 <div class="flex items-center gap-2">
-                    <h1
-                        class="text-analog-dark text-base font-bold tracking-wider uppercase"
-                    >
+                    <h1 class="text-analog-dark text-base font-bold">
                         Metody Numeryczne
                     </h1>
                 </div>
@@ -71,7 +69,7 @@ const activeCategoryTitle = computed(() => {
                         <!-- Nagłówek Kategorii (Folder / Szafka) -->
                         <button
                             @click="toggleCategory(category.id, index)"
-                            class="border-analog-dark/15 bg-analog-olive/20 hover:bg-analog-olive/30 flex w-full items-center justify-between border-b px-4 py-3 text-left transition-colors"
+                            class="bg-analog-olive/20 hover:bg-analog-olive/30 flex w-full items-center justify-between px-4 py-3 text-left transition-colors"
                         >
                             <div class="flex items-center gap-2">
                                 <svg
@@ -88,7 +86,7 @@ const activeCategoryTitle = computed(() => {
                                     />
                                 </svg>
                                 <span
-                                    class="text-analog-dark text-xs font-bold tracking-wider uppercase"
+                                    class="text-analog-dark text-xs font-bold uppercase"
                                 >
                                     {{ category.title }}
                                 </span>
@@ -125,7 +123,7 @@ const activeCategoryTitle = computed(() => {
                                 :class="[
                                     'flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-all duration-150',
                                     selectedMethodId === method.id
-                                        ? 'bg-analog-orange text-analog-paper'
+                                        ? 'bg-analog-orange text-analog-dark'
                                         : 'text-analog-dark/80 hover:bg-analog-olive/20 hover:text-analog-dark',
                                 ]"
                             >
