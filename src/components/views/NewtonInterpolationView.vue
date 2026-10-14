@@ -73,7 +73,6 @@ onMounted(() => {
 <template>
     <div class="bg-analog-bg w-full flex-1 overflow-y-auto p-4">
         <div class="flex w-full flex-col space-y-4">
-            <!-- FORMULARZ WEJŚCIOWY -->
             <div
                 class="border-analog-dark/20 bg-analog-paper rounded-xl border p-4"
             >
@@ -200,7 +199,6 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- WYNIKI -->
             <div
                 v-if="result"
                 class="border-analog-dark/20 bg-analog-paper space-y-4 rounded-xl border p-4"
@@ -209,7 +207,6 @@ onMounted(() => {
                     Wyniki i Wizualizacja
                 </h3>
 
-                <!-- Wyznaczona postać wielomianu Newtona -->
                 <div
                     v-if="result.polynomial"
                     class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
@@ -220,13 +217,12 @@ onMounted(() => {
                         Postać Newtona wielomianu N(x)
                     </span>
                     <span
-                        class="text-analog-dark mt-1 block font-mono text-sm font-bold break-all"
+                        class="text-analog-dark mt-1 block text-sm font-bold break-all"
                     >
                         {{ result.polynomial }}
                     </span>
                 </div>
 
-                <!-- Wykres interpolacyjny -->
                 <div
                     v-if="result.chartData && result.chartData.data"
                     class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
@@ -239,7 +235,6 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <!-- Tabela ilorazów różnicowych -->
                 <div
                     v-if="result.tableHeaders && result.iterations"
                     class="border-analog-dark/20 bg-analog-paper-light overflow-x-auto rounded-lg border"
@@ -280,20 +275,16 @@ onMounted(() => {
                                 >
                                     {{ row.step }}
                                 </td>
-                                <td
-                                    class="text-analog-dark px-4 py-2.5 font-mono"
-                                >
+                                <td class="text-analog-dark px-4 py-2.5">
                                     {{ row.x }}
                                 </td>
-                                <td
-                                    class="text-analog-dark px-4 py-2.5 font-mono"
-                                >
+                                <td class="text-analog-dark px-4 py-2.5">
                                     {{ row.y }}
                                 </td>
                                 <td
                                     v-for="(val, vIdx) in row.diffs"
                                     :key="vIdx"
-                                    class="text-analog-orange-dark px-4 py-2.5 font-mono font-medium"
+                                    class="text-analog-orange-dark px-4 py-2.5 font-medium"
                                 >
                                     {{ val !== null ? val : "-" }}
                                 </td>

@@ -1,22 +1,41 @@
-export interface CalculationResult {
-    value: number | number[] | number[][] | string;
-    errorEstimate?: number;
-    chartData?: any;
-    iterations?: any[];
+import type { ChartData, ChartOptions } from "chart.js";
+
+export type ParamType =
+    | "number"
+    | "function"
+    | "matrix"
+    | "interval"
+    | "data-points"
+    | "select";
+
+export interface MethodParam {
+    name: string;
+    label: string;
+    type: ParamType;
+    defaultValue?: unknown;
+    options?: { label: string; value: string | number }[];
 }
 
-export interface MethodStrategy {
-    id: string;
-    name: string;
-    description: string;
+export interface CalculationChartData {
+    data: ChartData;
+    options?: ChartOptions;
+}
 
-    getRequiredParams(): {
-        name: string;
-        // Dodano "data-points" do typów
-        type: "number" | "function" | "matrix" | "interval" | "data-points";
-        label: string;
-        defaultValue?: any;
-    }[];
+export interface CalculationResult<TIteration = Record<string, unknown>> {
+    value: number | number[] | number[][] | string;
+    errorEstimate?: number;
+    chartData?: CalculationChartData;
+    iterations?: TIteration[];
+}
 
-    execute(params: Record<string, any>): CalculationResult;
+export interface MethodStrategy<
+    TParams = Record<string, unknown>,
+    TIteration = Record<string, unknown>,
+> {
+    readonly id: string;
+    readonly name: string;
+    readonly description: string;
+
+    getRequiredParams(): MethodParam[];
+    execute(params: TParams): CalculationResult<TIteration>;
 }

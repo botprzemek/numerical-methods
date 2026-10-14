@@ -50,7 +50,6 @@ onMounted(() => {
 <template>
     <div class="bg-analog-bg w-full flex-1 overflow-y-auto p-4">
         <div class="flex w-full flex-col space-y-4">
-            <!-- FORMULARZ WEJŚCIOWY -->
             <div
                 class="border-analog-dark/20 bg-analog-paper rounded-xl border p-4"
             >
@@ -69,7 +68,7 @@ onMounted(() => {
                             type="text"
                             v-model="funcStr"
                             placeholder="np. x^2"
-                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange w-full rounded-lg border px-3 py-2 font-mono text-sm transition focus:outline-none"
+                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange w-full rounded-lg border px-3 py-2 text-sm transition focus:outline-none"
                         />
                     </div>
 
@@ -111,7 +110,6 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- WYNIKI -->
             <div
                 v-if="result"
                 class="border-analog-dark/20 bg-analog-paper space-y-4 rounded-xl border p-4"
@@ -128,7 +126,6 @@ onMounted(() => {
                 </div>
 
                 <template v-else>
-                    <!-- Podsumowanie wyniku -->
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div
                             class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
@@ -137,12 +134,9 @@ onMounted(() => {
                                 class="text-analog-dark/60 block text-xs font-semibold uppercase"
                                 >Aproksymacja f'(x)</span
                             >
-                            <span
-                                class="text-analog-dark font-mono text-lg font-bold"
-                                >{{
-                                    result.value ?? result.derivativeValue
-                                }}</span
-                            >
+                            <span class="text-analog-dark text-lg font-bold">{{
+                                result.value ?? result.derivativeValue
+                            }}</span>
                         </div>
                         <div
                             class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
@@ -152,13 +146,12 @@ onMounted(() => {
                                 >Wzór ilorazu</span
                             >
                             <span
-                                class="text-analog-orange-dark font-mono text-lg font-bold"
+                                class="text-analog-orange-dark text-lg font-bold"
                                 >[f(x+h) - f(x)] / h</span
                             >
                         </div>
                     </div>
 
-                    <!-- Wykres -->
                     <div
                         v-if="result.chartData && result.chartData.data"
                         class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
@@ -171,7 +164,6 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- Tabela kroków / ewaluacji -->
                     <div
                         v-if="result.iterations && result.iterations.length"
                         class="border-analog-dark/20 bg-analog-paper-light overflow-x-auto rounded-lg border"
@@ -207,13 +199,11 @@ onMounted(() => {
                                     >
                                         {{ row.step ?? row.name ?? idx + 1 }}
                                     </td>
-                                    <td
-                                        class="text-analog-dark px-4 py-2.5 font-mono"
-                                    >
+                                    <td class="text-analog-dark px-4 py-2.5">
                                         {{ row.x ?? row.point ?? "-" }}
                                     </td>
                                     <td
-                                        class="text-analog-orange-dark px-4 py-2.5 font-mono font-bold"
+                                        class="text-analog-orange-dark px-4 py-2.5 font-bold"
                                     >
                                         {{
                                             row.fx ??

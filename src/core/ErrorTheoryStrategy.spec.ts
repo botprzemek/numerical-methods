@@ -9,14 +9,14 @@ describe("ErrorTheoryStrategy", () => {
         strategy = new ErrorTheoryStrategy();
     });
 
-    describe("Właściwości podstawowe i getRequiredParams", () => {
-        it("powinien posiadać poprawny identyfikator i nazwę", () => {
+    describe("Basic properties and getRequiredParams", () => {
+        it("should have correct id and name", () => {
             expect(strategy.id).to.equal("abs-rel-error");
             expect(strategy.name).to.equal("Błąd bezwzględny i względny");
             expect(strategy.description).to.be.a("string").that.is.not.empty;
         });
 
-        it("powinien zwracać wymagane parametry wraz z wartościami domyślnymi", () => {
+        it("should return required parameters along with default values", () => {
             const params = strategy.getRequiredParams();
             expect(params).to.be.an("array").with.lengthOf(1);
 
@@ -32,7 +32,7 @@ describe("ErrorTheoryStrategy", () => {
     });
 
     describe("execute", () => {
-        it("powinien zwrócić 'Brak danych' gdy przekazano pustą tablicę lub brak punktów", () => {
+        it("should return 'Brak danych' when passed an empty array or no points", () => {
             expect(strategy.execute({})).to.deep.equal({
                 value: "Brak danych",
             });
@@ -44,7 +44,7 @@ describe("ErrorTheoryStrategy", () => {
             });
         });
 
-        it("powinien poprawnie obliczyć błędy dla pojedynczego punktu pomiarowego", () => {
+        it("should correctly calculate errors for a single data point", () => {
             // exact: 10, approx: 9.8
             // bb = |10 - 9.8| = 0.2
             // bw = 0.2 / 10 = 0.02
@@ -68,7 +68,7 @@ describe("ErrorTheoryStrategy", () => {
             });
         });
 
-        it("powinien poprawnie obsłużyć parametr w postaci 'points' zamiast 'dataPoints'", () => {
+        it("should correctly handle 'points' parameter key instead of 'dataPoints'", () => {
             const result = strategy.execute({
                 points: [{ exact: 50, approx: 50.5 }],
             });
@@ -78,7 +78,7 @@ describe("ErrorTheoryStrategy", () => {
             expect(result.iterations![0].bb).to.equal(0.5);
         });
 
-        it("powinien zabezpieczyć dzielenie przez zero gdy wartoć dokładna (exact) wynosi 0", () => {
+        it("should prevent division by zero when the exact value is 0", () => {
             const result = strategy.execute({
                 dataPoints: [{ exact: 0, approx: 0.5 }],
             });
@@ -90,7 +90,7 @@ describe("ErrorTheoryStrategy", () => {
             expect(item.bpRaw).to.equal(0);
         });
 
-        it("powinien konwertować wartości tekstowe na liczby", () => {
+        it("should convert string values to numbers", () => {
             const result = strategy.execute({
                 dataPoints: [{ exact: "100", approx: "99.1" }],
             });
@@ -101,7 +101,7 @@ describe("ErrorTheoryStrategy", () => {
             expect(item.bb).to.equal(0.9);
         });
 
-        it("powinien generować strukturę wykresu (chartData)", () => {
+        it("should generate chart structure (chartData)", () => {
             const result = strategy.execute({
                 dataPoints: [
                     { exact: 10, approx: 9.8 },
