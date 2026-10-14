@@ -56,14 +56,16 @@ export class ErrorPropagationStrategy implements MethodStrategy {
         });
 
         const nominalValue = evalFn(currentVarsObj);
-        if (isNaN(nominalValue)) {
+
+        // Zamiast isNaN(nominalValue), sprawdzamy czy wartość jest skończona (!isFinite)
+        if (!isFinite(nominalValue)) {
             return { value: "Błąd w składni funkcji lub wartościach" };
         }
 
         let maxAbsoluteError = 0;
         const iterations: any[] = [];
 
-        variables.forEach((v: any) => {
+        for (const v of variables) {
             const varName = v.name;
             const delta = Math.abs(Number(v.delta) || 0);
 
@@ -77,8 +79,15 @@ export class ErrorPropagationStrategy implements MethodStrategy {
                 [varName]: currentVarsObj[varName] - h,
             };
 
-            const partialDeriv =
-                (evalFn(varsPlus) - evalFn(varsMinus)) / (2 * h);
+            const derivPlus = evalFn(varsPlus);
+            const derivMinus = evalFn(varsMinus);
+
+            // Weryfikacja poprawności wartości pochodnych cząstkowych
+            if (!isFinite(derivPlus) || !isFinite(derivMinus)) {
+                return { value: "Błąd w składni funkcji lub wartościach" };
+            }
+
+            const partialDeriv = (derivPlus - derivMinus) / (2 * h);
             const partialErrorContribution = Math.abs(partialDeriv) * delta;
 
             maxAbsoluteError += partialErrorContribution;
@@ -90,12 +99,7 @@ export class ErrorPropagationStrategy implements MethodStrategy {
                 deriv: partialDeriv.toFixed(5),
                 contribution: partialErrorContribution.toFixed(5),
             });
-        });
-
-        const relativeErrorPercent =
-            Math.abs(nominalValue) > 0
-                ? (maxAbsoluteError / Math.abs(nominalValue)) * 100
-                : 0;
+        }
 
         return {
             value: nominalValue.toFixed(4),

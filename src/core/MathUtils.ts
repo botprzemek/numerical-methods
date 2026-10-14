@@ -3,15 +3,11 @@
 export function parseMathFunction(expression: string): (x: number) => number {
     let sanitized = expression
         .replace(/\s+/g, "")
-        // Obsługa mnożenia: 2x -> 2*x, 2( -> 2*(, )x -> )*x
         .replace(/(\d)(x|\()/g, "$1*$2")
         .replace(/(\))(x|\d)/g, "$1*$2")
-        // Potęgowanie
         .replace(/\^/g, "**")
-        // Stałe matematyczne (tylko jako osobne słowa)
         .replace(/\bpi\b/gi, "Math.PI")
         .replace(/\be\b/gi, "Math.E")
-        // Funkcje matematyczne (tylko jako osobne słowa)
         .replace(/\bsin\b/g, "Math.sin")
         .replace(/\bcos\b/g, "Math.cos")
         .replace(/\btan\b/g, "Math.tan")

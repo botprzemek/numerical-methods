@@ -29,20 +29,22 @@ export class GaussEliminationStrategy implements MethodStrategy {
             const b = this.parseVector(params.vectorB);
             const n = A.length;
 
-            if (n === 0 || b.length !== n || A.some((r) => r.length !== n)) {
+            if (
+                n === 0 ||
+                b.length !== n ||
+                A.some((r) => r.length !== n || r.some((v) => isNaN(v))) ||
+                b.some((v) => isNaN(v))
+            ) {
                 return {
-                    value: "Błąd: Wymiary macierzy A i wektora b muszą być spójne (n x n oraz n).",
+                    value: "Błąd: Wymiary macierzy A i wektora b muszą być spójne i zawierać poprawne liczby.",
                 };
             }
 
-            // Kopia głęboka macierzy i wektora
             const M = A.map((row) => [...row]);
             const vecB = [...b];
             const steps: any[] = [];
 
-            // 1. Postępowanie w przód (Eliminacja)
             for (let k = 0; k < n - 1; k++) {
-                // Wybór elementu głównego (pivoting)
                 let maxRow = k;
                 for (let i = k + 1; i < n; i++) {
                     if (Math.abs(M[i][k]) > Math.abs(M[maxRow][k])) {
@@ -56,13 +58,11 @@ export class GaussEliminationStrategy implements MethodStrategy {
                     };
                 }
 
-                // Zamiana wierszy
                 if (maxRow !== k) {
                     [M[k], M[maxRow]] = [M[maxRow], M[k]];
                     [vecB[k], vecB[maxRow]] = [vecB[maxRow], vecB[k]];
                 }
 
-                // Zerowanie poniżej przekątnej
                 for (let i = k + 1; i < n; i++) {
                     const factor = M[i][k] / M[k][k];
                     M[i][k] = 0;
@@ -75,14 +75,18 @@ export class GaussEliminationStrategy implements MethodStrategy {
                 steps.push({
                     step: k + 1,
                     desc: `Eliminacja dla kolumny ${k + 1}`,
-                    matrixState: JSON.parse(JSON.stringify(M)),
+                    matrixState: M.map((row) => [...row]),
                     vectorState: [...vecB],
                 });
             }
 
-            // 2. Postępowanie wstecz (Substytucja)
             const x = new Array(n).fill(0);
             for (let i = n - 1; i >= 0; i--) {
+                if (Math.abs(M[i][i]) < 1e-12) {
+                    return {
+                        value: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
+                    };
+                }
                 let sum = 0;
                 for (let j = i + 1; j < n; j++) {
                     sum += M[i][j] * x[j];
@@ -99,14 +103,37 @@ export class GaussEliminationStrategy implements MethodStrategy {
         }
     }
 
-    private parseMatrix(str: string): number[][] {
-        return str
+    private parseMatrix(input: any): number[][] {
+        if (typeof input !== "string" || !input.trim()) {
+            throw new Error("Invalid input");
+        }
+        const rows = input
             .trim()
             .split("\n")
-            .map((line) => line.split(",").map((v) => parseFloat(v.trim())));
+            .filter((line) => line.trim().length > 0)
+            .map((line) =>
+                line
+                    .split(",")
+                    .map((v) => v.trim())
+                    .filter((v) => v !== "")
+                    .map((v) => Number(v)),
+            );
+
+        if (rows.length === 0) {
+            throw new Error("Invalid input");
+        }
+
+        return rows;
     }
 
-    private parseVector(str: string): number[] {
-        return str.split(",").map((v) => parseFloat(v.trim()));
+    private parseVector(input: any): number[] {
+        if (typeof input !== "string" || !input.trim()) {
+            throw new Error("Invalid input");
+        }
+        return input
+            .split(",")
+            .map((v) => v.trim())
+            .filter((v) => v !== "")
+            .map((v) => Number(v));
     }
 }

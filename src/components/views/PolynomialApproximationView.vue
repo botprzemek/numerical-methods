@@ -76,18 +76,14 @@ onMounted(() => {
 <template>
     <div class="bg-analog-bg w-full flex-1 overflow-y-auto p-4">
         <div class="flex w-full flex-col space-y-4">
-            <!-- FORMULARZ WEJŚCIOWY -->
             <div
                 class="border-analog-dark/20 bg-analog-paper rounded-xl border p-4"
             >
-                <h3
-                    class="text-analog-dark mb-4 text-sm font-bold tracking-wider uppercase"
-                >
+                <h3 class="text-analog-dark mb-4 text-sm font-bold uppercase">
                     Dane wejściowe
                 </h3>
 
                 <div class="space-y-4">
-                    <!-- Stopień wielomianu -->
                     <div>
                         <label
                             class="text-analog-dark/80 mb-2 block text-xs font-semibold uppercase"
@@ -103,7 +99,6 @@ onMounted(() => {
                         />
                     </div>
 
-                    <!-- Lista punktów -->
                     <div>
                         <label
                             class="text-analog-dark/80 mb-2 block text-xs font-semibold uppercase"
@@ -215,25 +210,21 @@ onMounted(() => {
 
                     <button
                         @click="calculate"
-                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold tracking-wider uppercase transition active:translate-y-0.5"
+                        class="bg-analog-orange text-analog-dark hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold transition active:translate-y-0.5"
                     >
                         Oblicz wielomian i wygeneruj wykres
                     </button>
                 </div>
             </div>
 
-            <!-- WYNIKI -->
             <div
                 v-if="result"
                 class="border-analog-dark/20 bg-analog-paper space-y-4 rounded-xl border p-4"
             >
-                <h3
-                    class="text-analog-dark text-sm font-bold tracking-wider uppercase"
-                >
+                <h3 class="text-analog-dark text-sm font-bold uppercase">
                     Wyniki i Wizualizacja
                 </h3>
 
-                <!-- Wyznaczony wielomian -->
                 <div
                     class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
                 >
@@ -242,12 +233,11 @@ onMounted(() => {
                         >Wielomian aproksymacyjny W_m(x)</span
                     >
                     <span
-                        class="text-analog-dark mt-1 block font-mono text-sm font-bold break-all"
+                        class="text-analog-dark mt-1 block text-sm font-bold break-all"
                         >{{ result.polynomial }}</span
                     >
                 </div>
 
-                <!-- Wykres -->
                 <div
                     v-if="result.chartData && result.chartData.data"
                     class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
@@ -260,7 +250,6 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <!-- Tabela współczynników wielomianu -->
                 <div
                     v-if="result.iterations && result.iterations.length"
                     class="border-analog-dark/20 bg-analog-paper-light overflow-x-auto rounded-lg border"
@@ -298,13 +287,11 @@ onMounted(() => {
                                 >
                                     {{ row.k }}
                                 </td>
-                                <td
-                                    class="text-analog-dark px-4 py-2.5 font-mono"
-                                >
+                                <td class="text-analog-dark px-4 py-2.5">
                                     {{ row.term }}
                                 </td>
                                 <td
-                                    class="text-analog-orange-dark px-4 py-2.5 font-mono font-bold"
+                                    class="text-analog-orange-dark px-4 py-2.5 font-bold"
                                 >
                                     {{ row.coef }}
                                 </td>

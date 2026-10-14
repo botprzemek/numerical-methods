@@ -1,165 +1,161 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
+import Card from "@/components/common/Card.vue";
+import SkeletonLoader from "@/components/common/Skeleton.vue";
 import { useMethods } from "@/composables/useMethods";
+import type { CalculationResult } from "@/types";
 
-const { currentMethod } = useMethods();
+const { getActiveStrategy } = useMethods();
 
 const matrixA = ref("2, -1, 1\n3, 3, 9\n3, 3, 5");
 const vectorB = ref("1, 0, 4");
-const result = ref<any>(null);
 
-const calculate = () => {
-    if (currentMethod.value?.strategy) {
-        result.value = currentMethod.value.strategy.execute({
-            matrixA: matrixA.value,
-            vectorB: vectorB.value,
-        });
+const result = ref<CalculationResult | null>(null);
+const isLoading = ref(true);
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const calculate = async () => {
+    try {
+        const strategy = await getActiveStrategy();
+        if (strategy) {
+            const res = strategy.execute({
+                matrixA: matrixA.value,
+                vectorB: vectorB.value,
+            });
+            result.value = res;
+            await nextTick();
+        }
+    } finally {
+        isLoading.value = false;
     }
 };
 
 onMounted(() => {
     calculate();
 });
+
+watch(
+    [matrixA, vectorB],
+    () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            calculate();
+        }, 300);
+    },
+    { deep: true },
+);
+
+onUnmounted(() => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+});
 </script>
 
 <template>
-    <div class="bg-analog-bg w-full flex-1 overflow-y-auto p-4">
+    <div class="w-full flex-1 overflow-y-auto p-4">
         <div class="flex w-full flex-col space-y-4">
-            <!-- FORMULARZ WEJŚCIOWY -->
-            <div
-                class="border-analog-dark/20 bg-analog-paper rounded-xl border p-4"
-            >
-                <h3
-                    class="text-analog-dark mb-4 text-sm font-bold tracking-wider uppercase"
-                >
-                    Dane wejściowe
-                </h3>
-
+            <Card title="Dane wejściowe">
                 <div class="space-y-4">
                     <div>
-                        <label
-                            class="text-analog-dark/80 mb-2 block text-xs font-semibold uppercase"
-                        >
+                        <label class="mb-2 block text-sm">
                             Macierz A (n x n)
                         </label>
                         <textarea
                             v-model="matrixA"
                             rows="4"
-                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange w-full rounded-lg border p-3 font-mono text-sm focus:outline-none"
+                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange w-full rounded-lg border p-3 text-sm transition focus:outline-none"
                         ></textarea>
                     </div>
 
                     <div>
-                        <label
-                            class="text-analog-dark/80 mb-2 block text-xs font-semibold uppercase"
-                        >
+                        <label class="mb-2 block text-sm">
                             Wektor wyrazów wolnych b
                         </label>
                         <input
                             type="text"
                             v-model="vectorB"
-                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange w-full rounded-lg border px-4 py-2.5 font-mono text-sm focus:outline-none"
+                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange w-full rounded-lg border px-4 py-2.5 text-sm transition focus:outline-none"
                         />
                     </div>
+                </div>
+            </Card>
 
-                    <button
-                        @click="calculate"
-                        class="bg-analog-orange text-analog-paper hover:bg-analog-orange-dark w-full rounded-lg py-3 text-xs font-bold uppercase transition"
+            <Card title="Wyniki Rozkładu">
+                <div v-if="isLoading" class="space-y-4">
+                    <SkeletonLoader type="table" :rows="3" />
+                </div>
+
+                <template v-else-if="result">
+                    <div
+                        v-if="typeof result.value === 'string'"
+                        class="text-sm font-medium text-rose-600"
                     >
-                        Wykonaj rozkład LU i rozwiąż
-                    </button>
-                </div>
-            </div>
+                        {{ result.value }}
+                    </div>
 
-            <!-- WYNIKI -->
-            <div
-                v-if="result"
-                class="border-analog-dark/20 bg-analog-paper space-y-4 rounded-xl border p-4"
-            >
-                <h3
-                    class="text-analog-dark text-sm font-bold tracking-wider uppercase"
-                >
-                    Wyniki Rozkładu
-                </h3>
-
-                <div
-                    v-if="typeof result.value === 'string'"
-                    class="text-sm font-medium text-rose-600"
-                >
-                    {{ result.value }}
-                </div>
-
-                <div
-                    v-else-if="result.iterations && result.iterations[0]"
-                    class="space-y-4"
-                >
-                    <!-- PREZENTACJA L ORAZ U -->
-                    <div class="grid grid-cols-2 gap-4">
-                        <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg p-4"
-                        >
-                            <span
-                                class="text-analog-dark mb-2 block text-xs font-bold uppercase"
-                                >Macierz Dolna (L)</span
-                            >
+                    <div
+                        v-else-if="result.iterations && result.iterations[0]"
+                        class="space-y-4"
+                    >
+                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div
-                                v-for="(row, i) in result.iterations[0].L"
-                                :key="i"
-                                class="text-analog-dark font-mono text-sm"
+                                class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
                             >
-                                [ {{ row.join(", ") }} ]
+                                <span class="text-analog-gray mb-2 text-xs">
+                                    Macierz Dolna (L)
+                                </span>
+                                <div
+                                    v-for="(row, i) in result.iterations[0].L"
+                                    :key="i"
+                                    class="text-analog-dark text-sm"
+                                >
+                                    [ {{ row.join(", ") }} ]
+                                </div>
+                            </div>
+
+                            <div
+                                class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                            >
+                                <span class="text-analog-gray mb-2 text-xs">
+                                    Macierz Górna (U)
+                                </span>
+                                <div
+                                    v-for="(row, i) in result.iterations[0].U"
+                                    :key="i"
+                                    class="text-analog-dark text-sm"
+                                >
+                                    [ {{ row.join(", ") }} ]
+                                </div>
                             </div>
                         </div>
 
-                        <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg p-4"
-                        >
-                            <span
-                                class="text-analog-dark mb-2 block text-xs font-bold uppercase"
-                                >Macierz Górna (U)</span
-                            >
+                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div
-                                v-for="(row, i) in result.iterations[0].U"
-                                :key="i"
-                                class="text-analog-dark font-mono text-sm"
+                                class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
                             >
-                                [ {{ row.join(", ") }} ]
+                                <span class="text-analog-gray text-xs">
+                                    Wektor pomocniczy y (Ly = b)
+                                </span>
+                                <div class="text-analog-dark">
+                                    [ {{ result.iterations[0].y.join(", ") }} ]
+                                </div>
+                            </div>
+
+                            <div
+                                class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                            >
+                                <span class="text-analog-orange-dark text-xs">
+                                    Rozwiązanie x (Ux = y)
+                                </span>
+                                <div
+                                    class="text-analog-orange-dark text-base font-bold"
+                                >
+                                    [ {{ result.value.join(", ") }} ]
+                                </div>
                             </div>
                         </div>
                     </div>
-
-                    <!-- WEKTOR POŚREDNI Y I KOŃCOWY X -->
-                    <div class="grid grid-cols-2 gap-4">
-                        <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg p-4"
-                        >
-                            <span
-                                class="text-analog-dark/60 mb-1 block text-xs font-semibold uppercase"
-                                >Wektor pomocniczy y (Ly = b)</span
-                            >
-                            <div
-                                class="text-analog-dark font-mono text-base font-bold"
-                            >
-                                [ {{ result.iterations[0].y.join(", ") }} ]
-                            </div>
-                        </div>
-
-                        <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg p-4"
-                        >
-                            <span
-                                class="text-analog-orange-dark mb-1 block text-xs font-semibold uppercase"
-                                >Rozwiązanie x (Ux = y)</span
-                            >
-                            <div
-                                class="text-analog-orange-dark font-mono text-base font-bold"
-                            >
-                                [ {{ result.value.join(", ") }} ]
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                </template>
+            </Card>
         </div>
     </div>
 </template>
