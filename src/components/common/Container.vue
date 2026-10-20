@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import type { Component } from "vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
-import { useMethods } from "@/composables/useMethods";
-
-const { selectedMethodId } = useMethods();
-console.log(selectedMethodId);
 
 defineProps<{
     activeComponent: Component | null;
@@ -19,18 +15,18 @@ defineProps<{
             <template #default>
                 <component :is="activeComponent" />
             </template>
+
             <template #fallback>
                 <SkeletonLoader type="card" />
             </template>
         </Suspense>
 
-        <div
-            v-else
-            class="flex h-full flex-1 flex-col items-center justify-center overflow-hidden rounded-xl p-8"
-        >
-            <p class="text-analog-gray text-sm">
+        <template v-else>
+            <p
+                class="text-analog-gray flex h-full flex-1 flex-col items-center justify-center text-sm font-medium"
+            >
                 Wybierz zdefiniowaną metodę z lewego menu, aby rozpocząć.
             </p>
-        </div>
+        </template>
     </main>
 </template>

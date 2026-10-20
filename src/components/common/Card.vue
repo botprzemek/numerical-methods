@@ -7,10 +7,10 @@ defineProps<{
 </script>
 
 <template>
-    <div
+    <section
         class="bg-analog-paper border-analog-gray-light space-y-4 rounded-xl border p-4 transition-opacity duration-200"
     >
-        <div
+        <section
             v-if="title || $slots.title"
             class="flex items-center justify-between"
         >
@@ -20,19 +20,19 @@ defineProps<{
                 </h3>
             </slot>
             <slot name="header-actions" />
-        </div>
+        </section>
 
-        <div
+        <section
             v-if="isLoading"
             class="border-analog-dark/20 flex h-64 animate-pulse items-center justify-center rounded-lg border"
         >
             <span class="text-analog-dark/40 text-xs font-semibold uppercase">
                 {{ loadingText || "Obliczanie wyników..." }}
             </span>
-        </div>
+        </section>
 
-        <div v-else class="space-y-4">
+        <section v-else class="space-y-4">
             <slot />
-        </div>
-    </div>
+        </section>
+    </section>
 </template>

@@ -1,133 +1,234 @@
-import {
-    ref,
-    computed,
-    markRaw,
-    defineAsyncComponent,
-    type Component,
-} from "vue";
-import type { MethodCategory, MethodStrategy } from "@/types";
-
-interface MethodDefinition {
-    id: string;
-    name: string;
-    categoryId: string;
-    getStrategy: () => Promise<new () => MethodStrategy>;
-    view: Component;
-}
-
-const METHOD_DEFINITIONS: Record<string, MethodDefinition> = {
-    "abs-rel-error": {
-        id: "abs-rel-error",
-        name: "Błąd bezwzględny i względny",
-        categoryId: "errors",
-        getStrategy: () =>
-            import("@/core/ErrorTheoryStrategy").then(
-                (m) => m.ErrorTheoryStrategy,
-            ),
-        view: defineAsyncComponent(
-            async () => import("@/components/views/AbsRelErrorView.vue"),
-        ),
-    },
-    "error-propagation": {
-        id: "error-propagation",
-        name: "Propagacja błędów",
-        categoryId: "errors",
-        getStrategy: () =>
-            import("@/core/ErrorPropagationStrategy").then(
-                (m) => m.ErrorPropagationStrategy,
-            ),
-        view: defineAsyncComponent(
-            async () => import("@/components/views/ErrorPropagationView.vue"),
-        ),
-    },
-    "gauss-elimination": {
-        id: "gauss-elimination",
-        name: "Eliminacja Gaussa",
-        categoryId: "linear-equations",
-        getStrategy: () =>
-            import("@/core/GaussEliminationStrategy").then(
-                (m) => m.GaussEliminationStrategy,
-            ),
-        view: defineAsyncComponent(
-            async () => import("@/components/views/GaussEliminationView.vue"),
-        ),
-    },
-    "lu-decomposition": {
-        id: "lu-decomposition",
-        name: "Rozkład LU",
-        categoryId: "linear-equations",
-        getStrategy: () =>
-            import("@/core/LUDecompositionStrategy").then(
-                (m) => m.LUDecompositionStrategy,
-            ),
-        view: defineAsyncComponent(
-            async () => import("@/components/views/LUDecompositionView.vue"),
-        ),
-    },
-};
+import { ref, computed, markRaw } from "vue";
+import { MethodDefinitionBuilder } from "@/core/MethodDefinition";
+import type { MethodCategory, MethodDefinition, MethodStrategy } from "@/types";
 
 const CATEGORY_METADATA = [
-    { id: "errors", title: "Teoria błędów" },
-    { id: "linear-equations", title: "Układy równań liniowych" },
+    { id: "errorTheory", title: "Teoria błędów", enabled: true },
+    { id: "linearEquations", title: "Układy równań liniowych", enabled: true },
+    { id: "nonLinearEquations", title: "Równania nieliniowe", enabled: false },
+    { id: "interpolation", title: "Interpolacja", enabled: false },
+    { id: "approximation", title: "Aproksymacja", enabled: false },
+    {
+        id: "numericalDifferentiation",
+        title: "Różniczkowanie numeryczne",
+        enabled: false,
+    },
+    {
+        id: "numericalIntegration",
+        title: "Całkowanie numeryczne",
+        enabled: false,
+    },
+    {
+        id: "ordinaryDifferentialEquations",
+        title: "Równania różniczkowe zwyczajne",
+        enabled: false,
+    },
 ];
 
-// --- STAN GLOBALNY (SINGLETON) ---
-// Przeniesienie ref na zewnątrz sprawia, że nawigacja i widoki współdzielą dokładnie to samo id!
-const selectedMethodId = ref<string | null>("abs-rel-error");
-const strategyCache = new Map<string, MethodStrategy>();
+const ENABLED_CATEGORIES = new Set(
+    CATEGORY_METADATA.filter((cat) => cat.enabled).map((cat) => cat.id),
+);
+
+const define = (
+    id: string,
+    name: string,
+    categoryId: string,
+    method: string,
+    view = `${method}View`,
+): MethodDefinition =>
+    MethodDefinitionBuilder.create()
+        .withId(id)
+        .withName(name)
+        .inCategory(categoryId)
+        .withStrategyPath(method)
+        .withViewPath(view)
+        .build();
+
+const ALL_METHOD_DEFINITIONS: MethodDefinition[] = [
+    define(
+        "abs-rel-error",
+        "Błąd bezwzględny i względny",
+        "errorTheory",
+        "ErrorTheory",
+        "AbsRelErrorView",
+    ),
+    define(
+        "error-propagation",
+        "Propagacja błędów",
+        "errorTheory",
+        "ErrorPropagation",
+    ),
+    define(
+        "gauss-elimination",
+        "Eliminacja Gaussa",
+        "linearEquations",
+        "GaussElimination",
+    ),
+    define(
+        "lu-decomposition",
+        "Rozkład LU",
+        "linearEquations",
+        "LUDecomposition",
+    ),
+    define(
+        "bisection",
+        "Metoda Bisekcji",
+        "nonLinearEquations",
+        "BisectionMethod",
+    ),
+    define(
+        "newton-method",
+        "Metoda Newtona (Stycznych)",
+        "nonLinearEquations",
+        "NewtonMethod",
+    ),
+    define(
+        "lagrange-interpolation",
+        "Interpolacja Lagrange'a",
+        "interpolation",
+        "LagrangeInterpolation",
+    ),
+    define(
+        "newton-interpolation",
+        "Interpolacja Newtona",
+        "interpolation",
+        "NewtonInterpolation",
+    ),
+    define(
+        "linear-least-squares",
+        "Aproksymacja liniowa (MNK)",
+        "approximation",
+        "LinearLeastSquares",
+    ),
+    define(
+        "polynomial-approximation",
+        "Aproksymacja wielomianowa",
+        "approximation",
+        "PolynomialApproximation",
+    ),
+    define(
+        "forward-difference",
+        "Różnica w przód",
+        "numericalDifferentiation",
+        "ForwardDifference",
+    ),
+    define(
+        "central-difference",
+        "Różnica centralna",
+        "numericalDifferentiation",
+        "CentralDifference",
+    ),
+    define(
+        "newton-cotes",
+        "Kwadratury Newtona-Cotesa",
+        "numericalIntegration",
+        "NewtonCotes",
+    ),
+    define(
+        "gauss-quadrature",
+        "Kwadratury Gaussa-Legendre'a",
+        "numericalIntegration",
+        "GaussQuadrature",
+    ),
+    define("euler", "Metoda Eulera", "ordinaryDifferentialEquations", "Euler"),
+    define(
+        "rk4",
+        "Metoda Rungego-Kutty IV rzędu (RK4)",
+        "ordinaryDifferentialEquations",
+        "RK4",
+    ),
+];
+
+const METHOD_DEFINITIONS: Record<string, MethodDefinition> = Object.fromEntries(
+    ALL_METHOD_DEFINITIONS.filter((m) =>
+        ENABLED_CATEGORIES.has(m.categoryId),
+    ).map((m) => [m.id, m]),
+);
+
+const selectedId = ref<string | null>("abs-rel-error");
+const strategyCache = new Map<string, MethodStrategy<any, any, any, any>>();
 
 export function useMethods() {
-    // Budowanie struktury drzewa dla UI
-    const categories = computed<MethodCategory[]>(() => {
-        return CATEGORY_METADATA.map((cat) => ({
-            ...cat,
-            methods: Object.values(METHOD_DEFINITIONS)
-                .filter((m) => m.categoryId === cat.id)
-                .map((m) => ({
-                    id: m.id,
-                    name: m.name,
-                })),
-        }));
-    });
+    const categories = computed<MethodCategory[]>(() =>
+        CATEGORY_METADATA.filter((cat) => cat.enabled).map(
+            ({ enabled, ...cat }) => ({
+                ...cat,
+                methods: Object.values(METHOD_DEFINITIONS)
+                    .filter((m) => m.categoryId === cat.id)
+                    .map((m) => ({
+                        id: m.id,
+                        name: m.name,
+                    })),
+            }),
+        ),
+    );
 
-    const currentMethod = computed(() => {
-        if (!selectedMethodId.value) return null;
-        return METHOD_DEFINITIONS[selectedMethodId.value] || null;
+    const current = computed(() => {
+        if (!selectedId.value) {
+            return null;
+        }
+
+        return METHOD_DEFINITIONS[selectedId.value];
     });
 
     const activeComponent = computed(() => {
-        if (!selectedMethodId.value) return null;
-        const def = METHOD_DEFINITIONS[selectedMethodId.value];
+        if (!selectedId.value) {
+            return null;
+        }
+
+        const def = METHOD_DEFINITIONS[selectedId.value];
+
         return def ? markRaw(def.view) : null;
     });
 
-    const getActiveStrategy = async (): Promise<MethodStrategy | null> => {
-        if (!selectedMethodId.value) return null;
-        const id = selectedMethodId.value;
+    const getActive = async <
+        T extends MethodStrategy<any, any, any, any> = MethodStrategy,
+    >(): Promise<T | null> => {
+        if (!selectedId.value) {
+            return null;
+        }
+
+        const id = selectedId.value;
 
         if (strategyCache.has(id)) {
-            return strategyCache.get(id)!;
+            return strategyCache.get(id) as T;
         }
 
         const def = METHOD_DEFINITIONS[id];
-        if (!def) return null;
+        if (!def) {
+            return null;
+        }
 
         const StrategyClass = await def.getStrategy();
         const instance = new StrategyClass();
         strategyCache.set(id, instance);
-        return instance;
+
+        return instance as T;
     };
 
-    const selectMethod = (id: string) => {
-        selectedMethodId.value = id;
+    const select = (id: string) => {
+        selectedId.value = id;
     };
+
+    const activeCategory = computed(() => {
+        if (!selectedId.value) {
+            return "Wybierz kategorię";
+        }
+
+        const category = categories.value.find((category) =>
+            category.methods.some((method) => method.id === selectedId.value),
+        );
+
+        return category ? category.title : "Metody Numeryczne";
+    });
 
     return {
         categories,
-        selectedMethodId,
-        selectMethod,
-        currentMethod,
+        selectedId,
+        select,
+        current,
         activeComponent,
-        getActiveStrategy,
+        getActive,
+        activeCategory,
     };
 }

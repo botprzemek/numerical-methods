@@ -1,13 +1,12 @@
 {
     "extends": "@vue/tsconfig/tsconfig.dom.json",
-    "include": ["src/**/*.ts"],
+    "include": ["src/**/*.ts", "test/**/*.ts"],
     "compilerOptions": {
         "module": "preserve",
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
         "types": ["node", "mocha"],
 
-        "baseUrl": ".",
         "paths": {
             "@/*": ["./src/*"]
         }

@@ -1,0 +1,307 @@
+<script setup lang="ts">
+import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
+import FieldLabel from "@/components/common/FieldLabel.vue";
+import FormButton from "@/components/common/FormButton.vue";
+import FormInput from "@/components/common/FormInput.vue";
+import Method from "@/components/common/Method.vue";
+import RowControls from "@/components/common/RowControls.vue";
+import SkeletonLoader from "@/components/common/Skeleton.vue";
+import { useMethods } from "@/composables/useMethods";
+import type { LUDecompositionStrategy } from "@/core/strategies/linearEquations/LUDecomposition";
+import {
+    isCalculationError,
+    type CalculationResult,
+    type LUDecompositionIteration,
+} from "@/types";
+
+const { getActive } = useMethods();
+
+const matrixSize = ref(3);
+const matrixA = ref<number[][]>([
+    [2, -1, 1],
+    [3, 3, 9],
+    [3, 3, 5],
+]);
+const vectorsB = ref<number[][]>([
+    [1, 0, 4],
+    [2, 1, 0],
+]);
+
+const result = ref<CalculationResult<LUDecompositionIteration> | null>(null);
+const error = ref<string | null>(null);
+const isLoading = ref(true);
+let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const handleSizeChange = (newSize: number) => {
+    const size = Math.max(2, Math.min(6, newSize));
+    matrixSize.value = size;
+
+    const newA: number[][] = [];
+    for (let i = 0; i < size; i++) {
+        const row: number[] = [];
+        for (let j = 0; j < size; j++) {
+            row.push(matrixA.value[i]?.[j] ?? (i === j ? 1 : 0));
+        }
+        newA.push(row);
+    }
+    matrixA.value = newA;
+
+    vectorsB.value = vectorsB.value.map((vec) => {
+        const newVec: number[] = [];
+        for (let i = 0; i < size; i++) {
+            newVec.push(vec[i] ?? 0);
+        }
+        return newVec;
+    });
+};
+
+const addVectorB = () => {
+    vectorsB.value.push(new Array(matrixSize.value).fill(0));
+};
+
+const removeVectorB = (index: number) => {
+    if (vectorsB.value.length > 1) {
+        vectorsB.value.splice(index, 1);
+    }
+};
+
+const serializeMatrix = (): string => {
+    return matrixA.value.map((row) => row.join(", ")).join("\n");
+};
+
+const serializeVectors = (): string => {
+    return vectorsB.value.map((row) => row.join(", ")).join("\n");
+};
+
+const calculate = async () => {
+    try {
+        const strategy = await getActive<LUDecompositionStrategy>();
+        if (strategy) {
+            const res = strategy.execute({
+                matrixA: serializeMatrix(),
+                vectorsB: serializeVectors(),
+            });
+            if (isCalculationError(res)) {
+                error.value = res.error;
+                result.value = null;
+            } else {
+                error.value = null;
+                result.value = res;
+            }
+            await nextTick();
+        }
+    } finally {
+        isLoading.value = false;
+    }
+};
+
+onMounted(() => {
+    calculate();
+});
+
+watch(
+    [matrixA, vectorsB],
+    () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            calculate();
+        }, 300);
+    },
+    { deep: true },
+);
+
+onUnmounted(() => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+});
+</script>
+
+<template>
+    <Method solution-title="Wyniki rozkładu">
+        <template #input>
+            <div class="space-y-4">
+                <div>
+                    <FieldLabel>Wymiar macierzy A (N x N)</FieldLabel>
+                    <FormInput
+                        type="number"
+                        min="2"
+                        max="6"
+                        :model-value="matrixSize"
+                        @update:model-value="handleSizeChange(Number($event))"
+                        class="w-20 text-center"
+                    />
+                </div>
+
+                <div>
+                    <FieldLabel>Macierz A</FieldLabel>
+                    <div class="overflow-x-auto py-1">
+                        <div class="inline-block space-y-2">
+                            <div
+                                v-for="(row, rIdx) in matrixA"
+                                :key="rIdx"
+                                class="flex items-center gap-2"
+                            >
+                                <span class="text-analog-gray-light select-none"
+                                    >[</span
+                                >
+                                <FormInput
+                                    v-for="(_, cIdx) in row"
+                                    :key="cIdx"
+                                    type="number"
+                                    v-model="matrixA[rIdx]![cIdx]"
+                                    class="w-16 text-center"
+                                />
+                                <span class="text-analog-gray-light select-none"
+                                    >]</span
+                                >
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <FieldLabel>Wektory wyrazów wolnych (b)</FieldLabel>
+                    <div class="space-y-2">
+                        <div
+                            v-for="(vRow, vIdx) in vectorsB"
+                            :key="vIdx"
+                            class="flex items-center gap-2"
+                        >
+                            <span
+                                class="text-analog-orange-dark w-12 text-xs font-bold"
+                            >
+                                b<sub>{{ vIdx + 1 }}</sub> =
+                            </span>
+                            <span class="text-analog-gray-light select-none"
+                                >[</span
+                            >
+                            <FormInput
+                                v-for="(_, cIdx) in vRow"
+                                :key="cIdx"
+                                type="number"
+                                v-model="vectorsB[vIdx]![cIdx]"
+                                class="w-16 text-center"
+                            />
+                            <span class="text-analog-gray-light select-none"
+                                >]</span
+                            >
+                            <RowControls
+                                v-if="vectorsB.length > 1"
+                                class="w-10"
+                                :movable="false"
+                                @remove="removeVectorB(vIdx)"
+                            />
+                        </div>
+
+                        <FormButton @click="addVectorB">
+                            Dodaj wektor b
+                        </FormButton>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <template #solution>
+            <div v-if="isLoading" class="space-y-4">
+                <SkeletonLoader type="table" :rows="3" />
+            </div>
+
+            <div v-else-if="error" class="text-sm font-medium text-rose-600">
+                {{ error }}
+            </div>
+            <template v-else-if="result">
+                <div
+                    v-if="typeof result.value === 'string'"
+                    class="text-sm font-medium text-rose-600"
+                >
+                    {{ result.value }}
+                </div>
+
+                <div
+                    v-else-if="result.iterations && result.iterations[0]"
+                    class="space-y-4"
+                >
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div
+                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                        >
+                            <span class="text-analog-gray mb-2 block text-xs">
+                                Macierz dolna (L)
+                            </span>
+                            <div
+                                v-for="(row, i) in result.iterations[0].L"
+                                :key="i"
+                                class="text-analog-dark text-sm"
+                            >
+                                [ {{ row.join(", ") }} ]
+                            </div>
+                        </div>
+
+                        <div
+                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                        >
+                            <span class="text-analog-gray mb-2 block text-xs">
+                                Macierz górna (U)
+                            </span>
+                            <div
+                                v-for="(row, i) in result.iterations[0].U"
+                                :key="i"
+                                class="text-analog-dark text-sm"
+                            >
+                                [ {{ row.join(", ") }} ]
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <FieldLabel>
+                            Rozwiązania dla poszczególnych wektorów b
+                        </FieldLabel>
+
+                        <div
+                            v-for="(sol, idx) in result.iterations[0].solutions"
+                            :key="idx"
+                            class="border-analog-dark/20 bg-analog-paper-light space-y-3 rounded-lg border p-4"
+                        >
+                            <div
+                                class="border-analog-dark/15 text-analog-orange-dark flex items-center justify-between border-b pb-2 text-xs font-bold"
+                            >
+                                <span>Wektor b #{{ idx + 1 }}</span>
+                                <span class="text-analog-dark">
+                                    [ {{ sol.b.join(", ") }} ]
+                                </span>
+                            </div>
+
+                            <div
+                                class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2"
+                            >
+                                <div>
+                                    <span
+                                        class="text-analog-gray mb-1 block text-xs"
+                                    >
+                                        Wektor pomocniczy y (Ly = b)
+                                    </span>
+                                    <div class="text-analog-dark">
+                                        [ {{ sol.y.join(", ") }} ]
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <span
+                                        class="text-analog-orange-dark mb-1 block text-xs"
+                                    >
+                                        Rozwiązanie x (Ux = y)
+                                    </span>
+                                    <div
+                                        class="text-analog-orange-dark font-bold"
+                                    >
+                                        [ {{ sol.x.join(", ") }} ]
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </template>
+    </Method>
+</template>

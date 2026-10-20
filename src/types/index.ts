@@ -1,7 +1,9 @@
+import type { ChartData, ChartOptions, ChartType } from "chart.js";
+import type { Component } from "vue";
+
 export interface MethodItem {
     id: string;
     name: string;
-    strategy?: MethodStrategy; // Strategia zostanie podpięta później
 }
 
 export interface MethodCategory {
@@ -10,41 +12,184 @@ export interface MethodCategory {
     methods: MethodItem[];
 }
 
-export interface CalculationResult {
-    value?: string | number;
-    integralValue?: number;
-    stepSize?: number;
-    jacobian?: number;
-    error?: string;
-    iterations?: Array<Record<string, any>>;
-    chartData?: {
-        data: any;
-        options?: any;
-    };
-    [key: string]: any; // Dopuszcza dodatkowe pola zwracane przez rozmaite strategie
+export interface MethodDefinition {
+    id: string;
+    name: string;
+    categoryId: string;
+    getStrategy: () => Promise<new () => MethodStrategy>;
+    view: Component;
 }
 
 export type ParamType =
     | "number"
-    | "string"
-    | "select"
     | "function"
-    | "data-points"
     | "matrix"
-    | "interval";
+    | "interval"
+    | "data-points"
+    | "select";
 
 export interface MethodParam {
     name: string;
     label: string;
     type: ParamType;
-    defaultValue?: any;
-    options?: { label: string; value: string }[]; // przydatne dla wariantu "select"
+    defaultValue?: unknown;
+    options?: { label: string; value: string | number }[];
 }
 
-export interface MethodStrategy {
-    id: string;
-    name: string;
-    description?: string;
+export type Token =
+    | { kind: "number"; text: string }
+    | { kind: "variable" | "constant" | "function"; text: string }
+    | { kind: "operator"; text: string };
+
+export interface CalculationChartData<TType extends ChartType = "line"> {
+    data: ChartData<TType>;
+    options?: ChartOptions<TType>;
+}
+
+export type CalculationResult<
+    TIteration = Record<string, unknown>,
+    TExtra extends object = {},
+    TChart extends ChartType = "line",
+> = {
+    value: number | number[] | number[][] | string;
+    errorEstimate?: number;
+    chartData?: CalculationChartData<TChart>;
+    iterations?: TIteration[];
+} & TExtra;
+
+export interface CalculationError {
+    error: string;
+}
+
+export type CalculationOutcome<
+    TIteration = Record<string, unknown>,
+    TExtra extends object = {},
+    TChart extends ChartType = "line",
+> = CalculationResult<TIteration, TExtra, TChart> | CalculationError;
+
+export const isCalculationError = (
+    outcome: CalculationOutcome<any, any, any>,
+): outcome is CalculationError => "error" in outcome;
+
+export interface MethodStrategy<
+    TParams = Record<string, unknown>,
+    TIteration = Record<string, unknown>,
+    TExtra extends object = {},
+    TChart extends ChartType = "line",
+> {
+    readonly id: string;
+    readonly name: string;
+    readonly description: string;
+
     getRequiredParams(): MethodParam[];
-    execute(params: Record<string, any>): CalculationResult;
+    execute(params: TParams): CalculationOutcome<TIteration, TExtra, TChart>;
+}
+
+export interface AbsRelErrorIteration {
+    step: number;
+    x: number;
+    approx: number;
+    bb: number;
+    bw: number;
+    bp: string;
+    bpRaw: number;
+}
+
+export interface ErrorPropagationIteration {
+    step: string;
+    val: number;
+    delta: number;
+    deriv: string;
+    contribution: string;
+}
+
+export interface BackSubstitutionStep {
+    varName: string;
+    expression: string;
+    val: number;
+}
+
+export type GaussEliminationStep =
+    | {
+          type: "elimination";
+          step: number;
+          desc: string;
+          matrixState: number[][];
+          vectorState: number[];
+      }
+    | {
+          type: "back-substitution";
+          step: number;
+          desc: string;
+          backSubSteps: BackSubstitutionStep[];
+      };
+
+export interface LUDecompositionIteration {
+    L: number[][];
+    U: number[][];
+    solutions: LUSolveResult[];
+}
+
+export type LinearLeastSquaresExtra = {
+    equation: string;
+    rSquared: string;
+};
+
+export type PolynomialApproximationExtra = {
+    polynomial: string;
+};
+
+export type LagrangeInterpolationExtra = {
+    polynomial: string;
+};
+
+export type NewtonInterpolationExtra = {
+    polynomial: string;
+    tableHeaders: string[];
+};
+
+export type BisectionMethodExtra = {
+    root: number;
+    fxRoot: number;
+    totalIterations: number;
+};
+
+export type NewtonMethodExtra = {
+    root: number;
+    fxRoot: number;
+    totalIterations: number;
+};
+
+export type CentralDifferenceExtra = {
+    details: { fxPlusH: number; fxMinusH: number; formula: string };
+};
+
+export type ForwardDifferenceExtra = {
+    details: { fx0: number; fx0PlusH: number; formula: string };
+};
+
+export type GaussQuadratureExtra = {
+    integralValue: number;
+    jacobian: number;
+};
+
+export type NewtonCotesExtra = {
+    integralValue: number;
+    stepSize: number;
+};
+
+export type EulerExtra = {
+    stepSize: number;
+};
+
+export type RK4Extra = {
+    stepSize: number;
+};
+
+export type CompiledExpression = (...values: number[]) => number;
+
+export interface LUSolveResult {
+    b: number[];
+    y: number[];
+    x: number[];
 }

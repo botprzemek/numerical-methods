@@ -6,7 +6,7 @@
     "scripts": {
         "dev": "vite --host",
         "build": "vite build",
-        "test": "mocha",
+        "test": "TSX_TSCONFIG_PATH=tsconfig.spec.json mocha",
         "preview": "npm run build && wrangler pages dev",
         "deploy": "npm run build && wrangler pages deploy",
         "build-only": "vite build",
@@ -49,7 +49,7 @@
             "tsx"
         ],
         "spec": [
-            "src/**/*.spec.ts"
+            "test/**/*.spec.ts"
         ]
     }
 }

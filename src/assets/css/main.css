@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* google-sans-regular - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans";
@@ -11,7 +10,6 @@
         url("/fonts/google-sans-v71-latin-ext-regular.ttf") format("truetype");
 }
 
-/* google-sans-italic - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans";
@@ -22,7 +20,6 @@
         url("/fonts/google-sans-v71-latin-ext-italic.ttf") format("truetype");
 }
 
-/* google-sans-700 - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans";
@@ -33,7 +30,6 @@
         url("/fonts/google-sans-v71-latin-ext-700.ttf") format("truetype");
 }
 
-/* google-sans-700italic - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans";
@@ -44,7 +40,6 @@
         url("/fonts/google-sans-v71-latin-ext-700italic.ttf") format("truetype");
 }
 
-/* google-sans-code-regular - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans Code";
@@ -57,7 +52,6 @@
             format("truetype");
 }
 
-/* google-sans-code-italic - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans Code";
@@ -70,7 +64,6 @@
             format("truetype");
 }
 
-/* google-sans-code-700 - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans Code";
@@ -81,7 +74,6 @@
         url("/fonts/google-sans-code-v22-latin-ext-700.ttf") format("truetype");
 }
 
-/* google-sans-code-700italic - latin-ext */
 @font-face {
     font-display: swap;
     font-family: "Google Sans Code";
@@ -95,7 +87,6 @@
 }
 
 @theme {
-    /* google-sans-regular - latin-ext */
     --font-display: "Google Sans", "sans-serif";
     --font-code: "Google Sans Code", "sans-serif";
 
@@ -115,7 +106,7 @@
 }
 
 @layer base {
-    .app {
+    body {
         @apply bg-analog-paper font-display grid h-dvh w-dvw grid-cols-[20rem_1fr] grid-rows-[2rem_1fr] gap-4 overflow-hidden p-4 tracking-wide;
     }
 
