@@ -3,6 +3,7 @@ import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
+import ResultLabel from "@/components/common/ResultLabel.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
 import { useMethods } from "@/composables/useMethods";
 import type { GaussEliminationStrategy } from "@/core/strategies/linearEquations/GaussElimination";
@@ -98,11 +99,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Method>
+    <Method solution-title="Rozwiązanie i kroki eliminacji">
         <template #input>
             <div class="space-y-4">
                 <div>
-                    <FieldLabel>Wymiar macierzy (N x N)</FieldLabel>
+                    <FieldLabel>Wymiar macierzy A (N x N)</FieldLabel>
                     <FormInput
                         type="number"
                         min="2"
@@ -169,98 +170,92 @@ onUnmounted(() => {
 
                 <div v-else class="space-y-4">
                     <div
-                        class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                        class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
                     >
-                        <span class="text-analog-gray mb-2 block text-xs">
-                            Wektor rozwiązań (x)
-                        </span>
-                        <div
-                            class="text-analog-dark flex flex-wrap gap-3 text-base font-bold"
+                        <ResultLabel
+                            v-for="(val, idx) in result.value"
+                            :key="idx"
                         >
-                            <span
-                                v-for="(val, idx) in result.value"
-                                :key="idx"
-                                class="bg-analog-orange/10 border-analog-orange/30 text-analog-orange-dark rounded border px-3 py-1"
-                            >
-                                x<sub>{{ idx + 1 }}</sub> = {{ val }}
-                            </span>
-                        </div>
+                            x<sub>{{ idx + 1 }}</sub> = {{ val }}
+                        </ResultLabel>
                     </div>
 
                     <div
                         v-if="result.iterations && result.iterations.length"
                         class="space-y-3"
                     >
-                        <FieldLabel>Przebieg algorytmu</FieldLabel>
-
-                        <div
+                        <template
                             v-for="step in result.iterations"
                             :key="step.step"
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4 text-xs"
                         >
+                            <FieldLabel>{{ step.desc }}</FieldLabel>
                             <div
-                                class="border-analog-dark/15 text-analog-dark mb-2 border-b pb-2 font-semibold"
-                            >
-                                {{ step.desc }}
-                            </div>
-
-                            <div
-                                v-if="step.type === 'elimination'"
-                                class="overflow-x-auto py-1 text-sm leading-relaxed"
+                                class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4 text-xs"
                             >
                                 <div
-                                    v-for="(row, rIdx) in step.matrixState"
-                                    :key="rIdx"
-                                    class="flex items-center gap-3 whitespace-nowrap"
+                                    v-if="step.type === 'elimination'"
+                                    class="overflow-x-auto text-sm leading-relaxed"
                                 >
-                                    <span
-                                        class="text-analog-gray-light select-none"
-                                        >[</span
+                                    <div
+                                        v-for="(row, rIdx) in step.matrixState"
+                                        :key="rIdx"
+                                        class="flex items-center gap-3 whitespace-nowrap"
                                     >
-                                    <div class="flex gap-3">
                                         <span
-                                            v-for="(val, cIdx) in row"
-                                            :key="cIdx"
-                                            class="text-analog-dark w-12 text-right"
+                                            class="text-analog-gray-light select-none"
+                                            >[</span
                                         >
-                                            {{ val.toFixed(2) }}
+                                        <div class="flex gap-3">
+                                            <span
+                                                v-for="(val, cIdx) in row"
+                                                :key="cIdx"
+                                                class="text-analog-dark w-12 text-right"
+                                            >
+                                                {{ val.toFixed(2) }}
+                                            </span>
+                                        </div>
+                                        <span
+                                            class="text-analog-orange px-1 font-bold select-none"
+                                            >|</span
+                                        >
+                                        <span
+                                            class="text-analog-orange-dark w-12 text-right font-semibold"
+                                        >
+                                            {{
+                                                step.vectorState[rIdx]?.toFixed(
+                                                    2,
+                                                )
+                                            }}
                                         </span>
+                                        <span
+                                            class="text-analog-gray-light select-none"
+                                            >]</span
+                                        >
                                     </div>
-                                    <span
-                                        class="text-analog-orange px-1 font-bold select-none"
-                                        >|</span
-                                    >
-                                    <span
-                                        class="text-analog-orange-dark w-12 text-right font-semibold"
-                                    >
-                                        {{ step.vectorState[rIdx]?.toFixed(2) }}
-                                    </span>
-                                    <span
-                                        class="text-analog-gray-light select-none"
-                                        >]</span
-                                    >
                                 </div>
-                            </div>
 
-                            <div v-else class="space-y-2 py-1 text-sm">
-                                <div
-                                    v-for="(sub, idx) in step.backSubSteps"
-                                    :key="idx"
-                                    class="text-analog-dark flex items-center gap-3"
-                                >
-                                    <span
-                                        class="text-analog-orange-dark w-10 font-bold"
-                                        >{{ sub.varName }}</span
+                                <div v-else class="space-y-2 text-sm">
+                                    <div
+                                        v-for="(sub, idx) in step.backSubSteps"
+                                        :key="idx"
+                                        class="text-analog-dark flex items-center gap-3"
                                     >
-                                    <span>=</span>
-                                    <span class="text-analog-gray">{{
-                                        sub.expression
-                                    }}</span>
-                                    <span>=</span>
-                                    <span class="font-bold">{{ sub.val }}</span>
+                                        <span
+                                            class="text-analog-orange-dark w-10 font-bold"
+                                            >x<sub>{{ idx + 1 }}</sub></span
+                                        >
+                                        <span>=</span>
+                                        <span class="text-analog-gray">{{
+                                            sub.expression
+                                        }}</span>
+                                        <span>=</span>
+                                        <span class="font-bold">{{
+                                            sub.val
+                                        }}</span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        </template>
                     </div>
                 </div>
             </template>

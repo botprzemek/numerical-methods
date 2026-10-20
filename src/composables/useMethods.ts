@@ -50,7 +50,6 @@ const ALL_METHOD_DEFINITIONS: MethodDefinition[] = [
         "Błąd bezwzględny i względny",
         "errorTheory",
         "ErrorTheory",
-        "AbsRelErrorView",
     ),
     define(
         "error-propagation",
@@ -150,17 +149,15 @@ const strategyCache = new Map<string, MethodStrategy<any, any, any, any>>();
 
 export function useMethods() {
     const categories = computed<MethodCategory[]>(() =>
-        CATEGORY_METADATA.filter((cat) => cat.enabled).map(
-            ({ enabled, ...cat }) => ({
-                ...cat,
-                methods: Object.values(METHOD_DEFINITIONS)
-                    .filter((m) => m.categoryId === cat.id)
-                    .map((m) => ({
-                        id: m.id,
-                        name: m.name,
-                    })),
-            }),
-        ),
+        CATEGORY_METADATA.filter((cat) => cat.enabled).map(({ ...cat }) => ({
+            ...cat,
+            methods: Object.values(METHOD_DEFINITIONS)
+                .filter((m) => m.categoryId === cat.id)
+                .map((m) => ({
+                    id: m.id,
+                    name: m.name,
+                })),
+        })),
     );
 
     const current = computed(() => {
