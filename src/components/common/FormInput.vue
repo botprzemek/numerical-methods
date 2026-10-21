@@ -24,7 +24,7 @@ const onInput = (event: Event) => {
         :type="type"
         :step="type === 'number' ? 'any' : undefined"
         :value="model"
-        class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange rounded-lg border px-3 py-2 text-sm transition focus:outline-none"
+        class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange hover:border-analog-gray rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:outline-none"
         @input="onInput"
     />
 </template>

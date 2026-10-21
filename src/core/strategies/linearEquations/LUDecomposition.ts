@@ -39,7 +39,9 @@ export class LUDecompositionStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<LUDecompositionIteration> {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<LUDecompositionIteration> {
         try {
             const A = parseMatrix(params.matrixA);
             const vectorsB = parseVectors(params.vectorsB ?? params.vectorB);

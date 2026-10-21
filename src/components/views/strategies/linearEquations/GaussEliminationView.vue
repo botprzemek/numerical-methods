@@ -99,7 +99,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Method solution-title="Rozwiązanie i kroki eliminacji">
+    <Method
+        :loading="isLoading"
+        solution-title="Rozwiązanie i kroki eliminacji"
+    >
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -179,7 +182,7 @@ onUnmounted(() => {
                     >
                         <FieldLabel>{{ step.desc }}</FieldLabel>
                         <div
-                            class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4 text-xs"
+                            class="border-analog-gray-light hover:border-analog-gray bg-analog-paper-light rounded-lg border p-4 text-xs transition-colors duration-150"
                         >
                             <div
                                 v-if="step.type === 'elimination'"

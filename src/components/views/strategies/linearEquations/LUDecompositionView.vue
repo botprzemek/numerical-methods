@@ -131,7 +131,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Method solution-title="Wyniki rozkładu">
+    <Method :loading="isLoading" solution-title="Wyniki rozkładu">
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -235,7 +235,7 @@ onUnmounted(() => {
                     >
                         <FieldLabel>{{ matrix.label }}</FieldLabel>
                         <div
-                            class="border-analog-dark/20 bg-analog-paper-light overflow-x-auto rounded-lg border p-4 text-sm leading-relaxed"
+                            class="border-analog-dark/20 hover:border-analog-dark/40 bg-analog-paper-light overflow-x-auto rounded-lg border p-4 text-sm leading-relaxed transition-colors duration-150"
                         >
                             <div
                                 v-for="(row, i) in matrix.values"
@@ -275,7 +275,7 @@ onUnmounted(() => {
                         Rozwiązanie dla wektora b<sub>{{ idx + 1 }}</sub>
                     </FieldLabel>
                     <div
-                        class="border-analog-dark/20 bg-analog-paper-light space-y-3 rounded-lg border p-4"
+                        class="border-analog-dark/20 hover:border-analog-dark/40 bg-analog-paper-light space-y-3 rounded-lg border p-4 transition-colors duration-150"
                     >
                         <div class="overflow-x-auto text-sm leading-relaxed">
                             <div

@@ -36,7 +36,9 @@ export class GaussEliminationStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<GaussEliminationStep> {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<GaussEliminationStep> {
         try {
             const A = parseMatrix(params.matrixA);
             const b = parseVector(params.vectorB);
@@ -136,5 +138,4 @@ export class GaussEliminationStrategy implements MethodStrategy<
             return { error: "Nieprawidłowy format danych wejściowych." };
         }
     }
-
 }

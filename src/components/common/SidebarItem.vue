@@ -11,21 +11,20 @@ const active = defineModel<boolean>({ default: false });
         :class="[
             'rounded-lg px-3 py-2',
             'group transition-colors duration-150',
-            active ? 'bg-analog-orange' : 'hover:bg-analog-gray-light/30',
+            active
+                ? 'bg-analog-orange'
+                : 'hover:bg-analog-gray-light/30 cursor-pointer',
         ]"
         @click="active = true"
     >
         <button
             type="button"
             :aria-current="active ? 'true' : undefined"
-            :class="[
-                'flex w-full items-center gap-2 text-xs transition-colors duration-150',
-                active ? '' : 'group-hover:cursor-pointer',
-            ]"
+            class="flex w-full items-center gap-2 text-xs transition-colors duration-150"
         >
             <span
                 :class="[
-                    'truncate',
+                    'truncate transition-colors duration-150',
                     active
                         ? 'text-analog-dark'
                         : 'text-analog-gray group-hover:text-analog-dark-soft',

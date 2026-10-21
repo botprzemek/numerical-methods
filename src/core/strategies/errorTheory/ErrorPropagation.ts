@@ -37,7 +37,9 @@ export class ErrorPropagationStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<ErrorPropagationIteration, {}, "bar"> {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<ErrorPropagationIteration, {}, "bar"> {
         const { expression, variables } = params;
 
         if (!variables || !Array.isArray(variables) || variables.length === 0) {

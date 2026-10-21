@@ -23,5 +23,5 @@ const {
         :selected-method-id="selectedId"
         @select-method="select"
     />
-    <Container :active-component="activeComponent" />
+    <Container :active-component="activeComponent" :view-key="selectedId" />
 </template>

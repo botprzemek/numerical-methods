@@ -22,7 +22,7 @@ defineEmits<{
                 type="button"
                 title="Przesuń w górę"
                 :disabled="disableUp"
-                class="text-analog-dark/40 hover:text-analog-orange transition-colors disabled:opacity-20"
+                class="text-analog-dark/40 hover:text-analog-orange transition duration-150 hover:scale-110 disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:scale-100"
                 @click="$emit('up')"
             >
                 <svg
@@ -43,7 +43,7 @@ defineEmits<{
                 type="button"
                 title="Przesuń w dół"
                 :disabled="disableDown"
-                class="text-analog-dark/40 hover:text-analog-orange transition-colors disabled:opacity-20"
+                class="text-analog-dark/40 hover:text-analog-orange transition duration-150 hover:scale-110 disabled:cursor-not-allowed disabled:opacity-20 disabled:hover:scale-100"
                 @click="$emit('down')"
             >
                 <svg
@@ -64,7 +64,7 @@ defineEmits<{
         <button
             type="button"
             title="Usuń"
-            class="text-analog-dark/40 hover:text-analog-orange-dark ml-1 transition-colors"
+            class="text-analog-dark/40 hover:text-analog-orange-dark ml-1 transition duration-150 hover:scale-110"
             @click="$emit('remove')"
         >
             <svg

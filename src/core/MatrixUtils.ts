@@ -31,7 +31,9 @@ export function parseVectors(input: unknown): number[][] {
     if (Array.isArray(input)) {
         if (input.length === 0) return [];
         if (Array.isArray(input[0])) {
-            return input.map((row: unknown[]) => row.map((v) => Number(v) || 0));
+            return input.map((row: unknown[]) =>
+                row.map((v) => Number(v) || 0),
+            );
         }
         return [parseVector(input)];
     }

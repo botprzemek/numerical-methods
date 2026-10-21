@@ -122,7 +122,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Method>
+    <Method :loading="isLoading">
         <template #input>
             <div>
                 <FieldLabel>Wartości punktów pomiarowych</FieldLabel>

@@ -117,7 +117,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Method>
+    <Method :loading="isLoading">
         <template #input>
             <div class="space-y-4">
                 <div>
