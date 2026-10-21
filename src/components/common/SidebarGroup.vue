@@ -10,14 +10,14 @@ const open = defineModel<boolean>({ default: false });
 
 <template>
     <section
-        class="border-analog-gray-light overflow-hidden rounded-xl border transition-colors hover:cursor-pointer"
+        class="border-analog-gray-light overflow-hidden rounded-xl border transition-colors"
     >
         <button
             type="button"
             :aria-expanded="open"
             :class="[
-                'border-analog-gray-light bg-analog-bg flex w-full items-center justify-between border-b px-4 py-3 hover:cursor-pointer',
-                open ? '' : 'border-none',
+                'border-analog-gray-light bg-analog-bg hover:bg-analog-paper-light flex w-full items-center justify-between px-4 py-3 transition-colors duration-150',
+                open ? 'border-b' : 'border-b-0',
             ]"
             @click="open = !open"
         >
@@ -32,8 +32,17 @@ const open = defineModel<boolean>({ default: false });
             />
         </button>
 
-        <ul v-show="open" class="bg-analog-paper grid gap-2 p-2">
-            <slot />
-        </ul>
+        <div
+            :class="[
+                'grid transition-[grid-template-rows] duration-200 ease-out',
+                open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+            ]"
+        >
+            <div class="overflow-hidden">
+                <ul class="bg-analog-paper grid gap-2 p-2">
+                    <slot />
+                </ul>
+            </div>
+        </div>
     </section>
 </template>

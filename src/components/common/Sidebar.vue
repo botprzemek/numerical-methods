@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, watchEffect } from "vue";
+import SidebarGroup from "@/components/common/SidebarGroup.vue";
+import SidebarItem from "@/components/common/SidebarItem.vue";
 import type { MethodCategory } from "@/types";
-import SidebarGroup from "./SidebarGroup.vue";
-import SidebarItem from "./SidebarItem.vue";
 
 const props = defineProps<{
     categories: MethodCategory[];

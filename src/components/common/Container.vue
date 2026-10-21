@@ -1,36 +1,49 @@
 <script setup lang="ts">
-import type { Component } from "vue";
+import { ref, type Component } from "vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
-import { useMethods } from "@/composables/useMethods";
-
-const { selectedMethodId } = useMethods();
-console.log(selectedMethodId);
 
 defineProps<{
     activeComponent: Component | null;
+    viewKey?: string | null;
 }>();
+
+const isPending = ref(false);
+const isAnimating = ref(false);
 </script>
 
 <template>
     <main
-        class="border-analog-gray-light bg-analog-bg flex w-full flex-1 overflow-y-auto rounded-xl border"
+        :class="[
+            'border-analog-gray-light bg-analog-bg flex w-full flex-1 rounded-xl border',
+            isPending || isAnimating ? 'overflow-hidden' : 'overflow-y-auto',
+        ]"
     >
-        <Suspense v-if="activeComponent">
+        <Suspense
+            v-if="activeComponent"
+            @pending="isPending = true"
+            @resolve="isPending = false"
+        >
             <template #default>
-                <component :is="activeComponent" />
+                <div
+                    :key="viewKey ?? undefined"
+                    class="view-enter flex w-full"
+                    @animationstart.self="isAnimating = true"
+                    @animationend.self="isAnimating = false"
+                >
+                    <component :is="activeComponent" />
+                </div>
             </template>
+
             <template #fallback>
                 <SkeletonLoader type="card" />
             </template>
         </Suspense>
 
-        <div
+        <p
             v-else
-            class="flex h-full flex-1 flex-col items-center justify-center overflow-hidden rounded-xl p-8"
+            class="text-analog-gray flex h-full flex-1 flex-col items-center justify-center text-sm font-medium"
         >
-            <p class="text-analog-gray text-sm">
-                Wybierz zdefiniowaną metodę z lewego menu, aby rozpocząć.
-            </p>
-        </div>
+            Wybierz zdefiniowaną metodę z lewego menu, aby rozpocząć.
+        </p>
     </main>
 </template>
