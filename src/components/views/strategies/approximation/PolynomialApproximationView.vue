@@ -12,11 +12,11 @@ import {
 import { ref, onMounted, nextTick } from "vue";
 import { Line } from "vue-chartjs";
 import { useMethods } from "@/composables/useMethods";
-import AddButton from "@/components/form/AddButton.vue";
-import FormInput from "@/components/form/FormInput.vue";
-import FieldLabel from "@/components/form/FieldLabel.vue";
-import RowControls from "@/components/form/RowControls.vue";
-import PrimaryButton from "@/components/form/PrimaryButton.vue";
+import AddButton from "@/components/common/FormButton.vue";
+import FormInput from "@/components/common/FormInput.vue";
+import FieldLabel from "@/components/common/FieldLabel.vue";
+import RowControls from "@/components/common/RowControls.vue";
+import PrimaryButton from "@/components/common/FormButton.vue";
 
 ChartJS.register(
     CategoryScale,
