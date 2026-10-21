@@ -17,10 +17,7 @@ const {
 
 <template>
     <Header />
-    <Breadcrumbs
-        :category-title="activeCategory"
-        :method-name="current?.name"
-    />
+    <Breadcrumbs :category="activeCategory" :method="current?.name" />
     <Sidebar
         :categories="categories"
         :selected-method-id="selectedId"

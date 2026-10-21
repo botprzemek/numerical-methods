@@ -1,6 +1,6 @@
 import { compileExpression } from "@/core/MathUtils";
 import type {
-    CalculationResult,
+    CalculationOutcome,
     CompiledExpression,
     ErrorPropagationIteration,
     MethodStrategy,
@@ -37,11 +37,11 @@ export class ErrorPropagationStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationResult<ErrorPropagationIteration, {}, "bar"> {
+    execute(params: Record<string, any>): CalculationOutcome<ErrorPropagationIteration, {}, "bar"> {
         const { expression, variables } = params;
 
         if (!variables || !Array.isArray(variables) || variables.length === 0) {
-            return { value: "Brak danych wejściowych" };
+            return { error: "Brak danych wejściowych" };
         }
 
         const h = 1e-6;
@@ -50,7 +50,7 @@ export class ErrorPropagationStrategy implements MethodStrategy<
         try {
             compiled = compileExpression(expression, names);
         } catch {
-            return { value: "Błąd w składni funkcji lub wartościach" };
+            return { error: "Błąd w składni funkcji lub wartościach" };
         }
         const evalFn = (varsObj: Record<string, number>): number =>
             compiled(...names.map((name) => varsObj[name] ?? NaN));
@@ -63,7 +63,7 @@ export class ErrorPropagationStrategy implements MethodStrategy<
         const nominalValue = evalFn(currentVarsObj);
 
         if (!isFinite(nominalValue)) {
-            return { value: "Błąd w składni funkcji lub wartościach" };
+            return { error: "Błąd w składni funkcji lub wartościach" };
         }
 
         let maxAbsoluteError = 0;
@@ -86,7 +86,7 @@ export class ErrorPropagationStrategy implements MethodStrategy<
             const derivMinus = evalFn(varsMinus);
 
             if (!isFinite(derivPlus) || !isFinite(derivMinus)) {
-                return { value: "Błąd w składni funkcji lub wartościach" };
+                return { error: "Błąd w składni funkcji lub wartościach" };
             }
 
             const partialDeriv = (derivPlus - derivMinus) / (2 * h);

@@ -125,6 +125,7 @@ export type GaussEliminationStep =
       };
 
 export interface LUDecompositionIteration {
+    P: number[][];
     L: number[][];
     U: number[][];
     solutions: LUSolveResult[];
@@ -190,6 +191,7 @@ export type CompiledExpression = (...values: number[]) => number;
 
 export interface LUSolveResult {
     b: number[];
+    pb: number[];
     y: number[];
     x: number[];
 }

@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { LUDecompositionStrategy } from "@/core/strategies/linearEquations/LUDecomposition";
+import { isCalculationError, type CalculationError } from "@/types";
 
 describe("LUDecompositionStrategy", () => {
     let strategy: LUDecompositionStrategy;
@@ -39,14 +40,21 @@ describe("LUDecompositionStrategy", () => {
     });
 
     describe("execute() - Validation and Input Edge Cases", () => {
+        const expectError = (
+            result: ReturnType<LUDecompositionStrategy["execute"]>,
+            fragment: string,
+        ) => {
+            expect(isCalculationError(result)).to.equal(true);
+            expect((result as CalculationError).error).to.include(fragment);
+        };
+
         it("should return error message for non-square matrix A", () => {
             const result = strategy.execute({
                 matrixA: "1, 2, 3\n4, 5, 6",
                 vectorsB: "1, 2",
             });
 
-            expect(result.value).to.be.a("string");
-            expect(result.value as string).to.include("Błąd:");
+            expectError(result, "Błąd:");
         });
 
         it("should return error message when vector b dimension does not match matrix A", () => {
@@ -55,8 +63,7 @@ describe("LUDecompositionStrategy", () => {
                 vectorsB: "1, 2, 3",
             });
 
-            expect(result.value).to.be.a("string");
-            expect(result.value as string).to.include("Błąd:");
+            expectError(result, "Błąd:");
         });
 
         it("should return error message when input data format is invalid or malformed", () => {
@@ -66,26 +73,48 @@ describe("LUDecompositionStrategy", () => {
             });
 
             expect(result).to.deep.equal({
-                value: "Nieprawidłowy format danych wejściowych.",
+                error: "Nieprawidłowy format danych wejściowych.",
             });
         });
 
-        it("should return error when principal minor determinant is 0 without pivoting", () => {
+        it("should return error when the matrix is singular", () => {
             const result = strategy.execute({
-                matrixA: "0, 1\n1, 1",
+                matrixA: "1, 2\n2, 4",
                 vectorsB: "1, 2",
             });
 
-            expect(result.value).to.be.a("string");
-            expect(result.value as string).to.include(
-                "wymagany wybór elementu głównego",
-            );
+            expectError(result, "osobliwa");
+        });
+
+        it("should return error when a field is empty", () => {
+            const result = strategy.execute({
+                matrixA: "1, \n0, 1",
+                vectorsB: "1, 2",
+            });
+
+            expectError(result, "Błąd:");
         });
     });
 
     describe("execute() - Mathematical Logic and Decomposition", () => {
-        it("should correctly compute LU decomposition and solve 3x3 system", () => {
-            const result = strategy.execute({
+        const solve = (params: Record<string, unknown>) => {
+            const result = strategy.execute(params);
+            if (isCalculationError(result)) {
+                throw new Error(result.error);
+            }
+            return result;
+        };
+
+        const expectClose = (actual: unknown, expected: number[][]) => {
+            const matrix = actual as number[][];
+            expect(matrix).to.have.lengthOf(expected.length);
+            expected.forEach((row, i) =>
+                row.forEach((v, j) => expect(matrix[i]![j]).to.be.closeTo(v, 1e-9)),
+            );
+        };
+
+        it("should compute PA = LU with partial pivoting and solve 3x3 system", () => {
+            const result = solve({
                 matrixA: [
                     [2, -1, 1],
                     [3, 3, 9],
@@ -94,33 +123,43 @@ describe("LUDecompositionStrategy", () => {
                 vectorsB: [[1, 0, 4]],
             });
 
-            expect(result.value).to.be.an("array");
-            expect(result.value).to.deep.equal([[1.6667, 1.3333, -1]]);
+            expectClose(result.value, [[5 / 3, 4 / 3, -1]]);
 
             expect(result.iterations).to.be.an("array").with.lengthOf(1);
-            const decomposition = result.iterations![0];
+            const decomposition = result.iterations![0]!;
 
-            expect(decomposition.L).to.deep.equal([
+            expect(decomposition.P).to.deep.equal([
+                [0, 1, 0],
                 [1, 0, 0],
-                [1.5, 1, 0],
-                [1.5, 1, 1],
+                [0, 0, 1],
             ]);
-
-            expect(decomposition.U).to.deep.equal([
-                [2, -1, 1],
-                [0, 4.5, 7.5],
+            expectClose(decomposition.L, [
+                [1, 0, 0],
+                [2 / 3, 1, 0],
+                [1, 0, 1],
+            ]);
+            expectClose(decomposition.U, [
+                [3, 3, 9],
+                [0, -3, -5],
                 [0, 0, -4],
             ]);
 
-            expect(decomposition.solutions).to.have.lengthOf(1);
-            expect(decomposition.solutions[0].y).to.deep.equal([1, -1.5, 4]);
-            expect(decomposition.solutions[0].x).to.deep.equal([
-                1.6667, 1.3333, -1,
-            ]);
+            const [solution] = decomposition.solutions;
+            expect(solution!.pb).to.deep.equal([0, 1, 4]);
+            expectClose([solution!.y], [[0, 1, 4]]);
+        });
+
+        it("should solve a system whose first pivot is 0", () => {
+            const result = solve({
+                matrixA: "0, 1\n1, 0",
+                vectorsB: "1, 2",
+            });
+
+            expectClose(result.value, [[2, 1]]);
         });
 
         it("should correctly solve a 2x2 system of linear equations", () => {
-            const result = strategy.execute({
+            const result = solve({
                 matrixA: [
                     [4, 3],
                     [2, 1],
@@ -128,11 +167,11 @@ describe("LUDecompositionStrategy", () => {
                 vectorsB: [[10, 4]],
             });
 
-            expect(result.value).to.deep.equal([[1, 2]]);
+            expectClose(result.value, [[1, 2]]);
         });
 
         it("should solve system with multiple right-hand side vectors (multiple b vectors)", () => {
-            const result = strategy.execute({
+            const result = solve({
                 matrixA: [
                     [4, 3],
                     [2, 1],
@@ -143,7 +182,7 @@ describe("LUDecompositionStrategy", () => {
                 ],
             });
 
-            expect(result.value).to.deep.equal([
+            expectClose(result.value, [
                 [1, 2],
                 [1, 1],
             ]);

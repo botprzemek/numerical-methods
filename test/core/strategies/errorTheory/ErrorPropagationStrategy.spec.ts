@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { ErrorPropagationStrategy } from "@/core/strategies/errorTheory/ErrorPropagation";
+import { isCalculationError } from "@/types";
 
 describe("ErrorPropagationStrategy", () => {
     let strategy: ErrorPropagationStrategy;
@@ -7,6 +8,14 @@ describe("ErrorPropagationStrategy", () => {
     beforeEach(() => {
         strategy = new ErrorPropagationStrategy();
     });
+
+    const solve = (params: Record<string, any>) => {
+        const result = strategy.execute(params);
+        if (isCalculationError(result)) {
+            throw new Error(result.error);
+        }
+        return result;
+    };
 
     describe("Basic properties and getRequiredParams", () => {
         it("should have correct ID, name, and description", () => {
@@ -37,25 +46,25 @@ describe("ErrorPropagationStrategy", () => {
     describe("execute() - Validation and Input Edge Cases", () => {
         it("should return error when variables parameter is missing, null, or not an array", () => {
             expect(strategy.execute({ expression: "x + y" })).to.deep.equal({
-                value: "Brak danych wejściowych",
+                error: "Brak danych wejściowych",
             });
 
             expect(
                 strategy.execute({ expression: "x + y", variables: null }),
             ).to.deep.equal({
-                value: "Brak danych wejściowych",
+                error: "Brak danych wejściowych",
             });
 
             expect(
                 strategy.execute({ expression: "x + y", variables: "invalid" }),
             ).to.deep.equal({
-                value: "Brak danych wejściowych",
+                error: "Brak danych wejściowych",
             });
 
             expect(
                 strategy.execute({ expression: "x + y", variables: [] }),
             ).to.deep.equal({
-                value: "Brak danych wejściowych",
+                error: "Brak danych wejściowych",
             });
         });
 
@@ -74,7 +83,7 @@ describe("ErrorPropagationStrategy", () => {
                 });
 
                 expect(result).to.deep.equal({
-                    value: "Błąd w składni funkcji lub wartościach",
+                    error: "Błąd w składni funkcji lub wartościach",
                 });
             }
         });
@@ -89,7 +98,7 @@ describe("ErrorPropagationStrategy", () => {
             });
 
             expect(result).to.deep.equal({
-                value: "Błąd w składni funkcji lub wartościach",
+                error: "Błąd w składni funkcji lub wartościach",
             });
         });
 
@@ -103,12 +112,12 @@ describe("ErrorPropagationStrategy", () => {
             });
 
             expect(divByZeroResult).to.deep.equal({
-                value: "Błąd w składni funkcji lub wartościach",
+                error: "Błąd w składni funkcji lub wartościach",
             });
         });
 
         it("should handle non-numeric or malformed variable values and deltas by falling back to 0", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "x + y",
                 variables: [
                     { name: "x", value: "invalid_num", delta: "invalid_delta" },
@@ -127,7 +136,7 @@ describe("ErrorPropagationStrategy", () => {
         });
 
         it("should convert numeric string inputs for values and deltas properly", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "x * y",
                 variables: [
                     { name: "x", value: "3", delta: "0.1" },
@@ -142,7 +151,7 @@ describe("ErrorPropagationStrategy", () => {
 
     describe("execute() - Mathematical Calculations & Partial Derivatives", () => {
         it("should correctly compute multi-variable error propagation (f(x, y) = x * y^2)", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "x * y^2",
                 variables: [
                     { name: "x", value: 2, delta: 0.01 },
@@ -170,7 +179,7 @@ describe("ErrorPropagationStrategy", () => {
         });
 
         it("should replace '^' operator with JS exponentiation '**'", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "x^3",
                 variables: [{ name: "x", value: 2, delta: 0.1 }],
             });
@@ -180,7 +189,7 @@ describe("ErrorPropagationStrategy", () => {
         });
 
         it("should apply Math.abs to negative deltas", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "x + y",
                 variables: [
                     { name: "x", value: 10, delta: -0.5 },
@@ -194,7 +203,7 @@ describe("ErrorPropagationStrategy", () => {
         });
 
         it("should evaluate math functions (e.g., sin, cos)", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "sin(x)",
                 variables: [{ name: "x", value: 0, delta: 0.1 }],
             });
@@ -208,7 +217,7 @@ describe("ErrorPropagationStrategy", () => {
         });
 
         it("should calculate correctly for a single variable strategy", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "2 * x",
                 variables: [{ name: "x", value: 5, delta: 0.2 }],
             });
@@ -219,7 +228,7 @@ describe("ErrorPropagationStrategy", () => {
         });
 
         it("should handle three or more variables simultaneously", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "a + 2*b + 3*c",
                 variables: [
                     { name: "a", value: 1, delta: 0.1 },
@@ -236,7 +245,7 @@ describe("ErrorPropagationStrategy", () => {
 
     describe("execute() - Chart Data Generation", () => {
         it("should generate proper chartData structure with formatted labels and contributions", () => {
-            const result = strategy.execute({
+            const result = solve({
                 expression: "x * y",
                 variables: [
                     { name: "x", value: 4, delta: 0.1 },

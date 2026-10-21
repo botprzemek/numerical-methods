@@ -160,105 +160,87 @@ onUnmounted(() => {
             <div v-else-if="error" class="text-sm font-medium text-rose-600">
                 {{ error }}
             </div>
-            <template v-else-if="result">
+            <div v-else-if="result" class="space-y-4">
                 <div
-                    v-if="typeof result.value === 'string'"
-                    class="text-sm font-medium text-rose-600"
+                    class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
                 >
-                    {{ result.value }}
+                    <ResultLabel v-for="(val, idx) in result.value" :key="idx">
+                        x<sub>{{ idx + 1 }}</sub> = {{ val }}
+                    </ResultLabel>
                 </div>
 
-                <div v-else class="space-y-4">
-                    <div
-                        class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
+                <div
+                    v-if="result.iterations && result.iterations.length"
+                    class="space-y-3"
+                >
+                    <template
+                        v-for="step in result.iterations"
+                        :key="step.step"
                     >
-                        <ResultLabel
-                            v-for="(val, idx) in result.value"
-                            :key="idx"
+                        <FieldLabel>{{ step.desc }}</FieldLabel>
+                        <div
+                            class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4 text-xs"
                         >
-                            x<sub>{{ idx + 1 }}</sub> = {{ val }}
-                        </ResultLabel>
-                    </div>
-
-                    <div
-                        v-if="result.iterations && result.iterations.length"
-                        class="space-y-3"
-                    >
-                        <template
-                            v-for="step in result.iterations"
-                            :key="step.step"
-                        >
-                            <FieldLabel>{{ step.desc }}</FieldLabel>
                             <div
-                                class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4 text-xs"
+                                v-if="step.type === 'elimination'"
+                                class="overflow-x-auto text-sm leading-relaxed"
                             >
                                 <div
-                                    v-if="step.type === 'elimination'"
-                                    class="overflow-x-auto text-sm leading-relaxed"
+                                    v-for="(row, rIdx) in step.matrixState"
+                                    :key="rIdx"
+                                    class="flex items-center gap-3 whitespace-nowrap"
                                 >
-                                    <div
-                                        v-for="(row, rIdx) in step.matrixState"
-                                        :key="rIdx"
-                                        class="flex items-center gap-3 whitespace-nowrap"
+                                    <span
+                                        class="text-analog-gray-light select-none"
+                                        >[</span
                                     >
+                                    <div class="flex gap-3">
                                         <span
-                                            class="text-analog-gray-light select-none"
-                                            >[</span
+                                            v-for="(val, cIdx) in row"
+                                            :key="cIdx"
+                                            class="text-analog-dark w-12 text-right"
                                         >
-                                        <div class="flex gap-3">
-                                            <span
-                                                v-for="(val, cIdx) in row"
-                                                :key="cIdx"
-                                                class="text-analog-dark w-12 text-right"
-                                            >
-                                                {{ val.toFixed(2) }}
-                                            </span>
-                                        </div>
-                                        <span
-                                            class="text-analog-orange px-1 font-bold select-none"
-                                            >|</span
-                                        >
-                                        <span
-                                            class="text-analog-orange-dark w-12 text-right font-semibold"
-                                        >
-                                            {{
-                                                step.vectorState[rIdx]?.toFixed(
-                                                    2,
-                                                )
-                                            }}
+                                            {{ val.toFixed(2) }}
                                         </span>
-                                        <span
-                                            class="text-analog-gray-light select-none"
-                                            >]</span
-                                        >
                                     </div>
-                                </div>
-
-                                <div v-else class="space-y-2 text-sm">
-                                    <div
-                                        v-for="(sub, idx) in step.backSubSteps"
-                                        :key="idx"
-                                        class="text-analog-dark flex items-center gap-3"
+                                    <span
+                                        class="text-analog-orange px-1 font-bold select-none"
+                                        >|</span
                                     >
-                                        <span
-                                            class="text-analog-orange-dark w-10 font-bold"
-                                            >x<sub>{{ idx + 1 }}</sub></span
-                                        >
-                                        <span>=</span>
-                                        <span class="text-analog-gray">{{
-                                            sub.expression
-                                        }}</span>
-                                        <span>=</span>
-                                        <span class="font-bold">{{
-                                            sub.val
-                                        }}</span>
-                                    </div>
+                                    <span
+                                        class="text-analog-orange-dark w-12 text-right font-semibold"
+                                    >
+                                        {{ step.vectorState[rIdx]?.toFixed(2) }}
+                                    </span>
+                                    <span
+                                        class="text-analog-gray-light select-none"
+                                        >]</span
+                                    >
                                 </div>
                             </div>
-                        </template>
-                    </div>
+
+                            <div v-else class="space-y-2 text-sm">
+                                <div
+                                    v-for="(sub, idx) in step.backSubSteps"
+                                    :key="idx"
+                                    class="text-analog-dark flex items-center gap-3"
+                                >
+                                    <span
+                                        class="text-analog-orange-dark w-10 font-bold"
+                                        >x<sub>{{ idx + 1 }}</sub></span
+                                    >
+                                    <span>=</span>
+                                    <span class="text-analog-gray">{{
+                                        sub.expression
+                                    }}</span>
+                                    <span>=</span>
+                                    <span class="font-bold">{{ sub.val }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                 </div>
-            </template>
+            </div>
         </template>
     </Method>
 </template>

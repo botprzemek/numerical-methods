@@ -4,6 +4,7 @@ import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormButton from "@/components/common/FormButton.vue";
 import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
+import ResultLabel from "@/components/common/ResultLabel.vue";
 import RowControls from "@/components/common/RowControls.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
 import { useMethods } from "@/composables/useMethods";
@@ -12,6 +13,7 @@ import {
     isCalculationError,
     type CalculationResult,
     type LUDecompositionIteration,
+    type LUSolveResult,
 } from "@/types";
 
 const { getActive } = useMethods();
@@ -72,6 +74,19 @@ const serializeMatrix = (): string => {
 const serializeVectors = (): string => {
     return vectorsB.value.map((row) => row.join(", ")).join("\n");
 };
+
+const formatValue = (val: number): number => Number(val.toFixed(4));
+
+const decompositionMatrices = ({ L, U }: LUDecompositionIteration) => [
+    { label: "Macierz dolna (L)", values: L },
+    { label: "Macierz górna (U)", values: U },
+];
+
+const solutionVectors = (sol: LUSolveResult) => [
+    { label: "b", values: sol.b },
+    { label: "Pb", values: sol.pb },
+    { label: "y (Ly = Pb)", values: sol.y, accent: true },
+];
 
 const calculate = async () => {
     try {
@@ -167,7 +182,7 @@ onUnmounted(() => {
                             class="flex items-center gap-2"
                         >
                             <span
-                                class="text-analog-orange-dark w-12 text-xs font-bold"
+                                class="text-analog-orange-dark text-xs font-bold"
                             >
                                 b<sub>{{ vIdx + 1 }}</sub> =
                             </span>
@@ -186,7 +201,6 @@ onUnmounted(() => {
                             >
                             <RowControls
                                 v-if="vectorsB.length > 1"
-                                class="w-10"
                                 :movable="false"
                                 @remove="removeVectorB(vIdx)"
                             />
@@ -208,100 +222,105 @@ onUnmounted(() => {
             <div v-else-if="error" class="text-sm font-medium text-rose-600">
                 {{ error }}
             </div>
-            <template v-else-if="result">
-                <div
-                    v-if="typeof result.value === 'string'"
-                    class="text-sm font-medium text-rose-600"
-                >
-                    {{ result.value }}
-                </div>
-
-                <div
-                    v-else-if="result.iterations && result.iterations[0]"
-                    class="space-y-4"
-                >
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div
+                v-else-if="result && result.iterations && result.iterations[0]"
+                class="space-y-4"
+            >
+                <div class="grid grid-cols-2 gap-4">
+                    <div
+                        v-for="matrix in decompositionMatrices(
+                            result.iterations[0],
+                        )"
+                        :key="matrix.label"
+                    >
+                        <FieldLabel>{{ matrix.label }}</FieldLabel>
                         <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                            class="border-analog-dark/20 bg-analog-paper-light overflow-x-auto rounded-lg border p-4 text-sm leading-relaxed"
                         >
-                            <span class="text-analog-gray mb-2 block text-xs">
-                                Macierz dolna (L)
-                            </span>
                             <div
-                                v-for="(row, i) in result.iterations[0].L"
+                                v-for="(row, i) in matrix.values"
                                 :key="i"
-                                class="text-analog-dark text-sm"
+                                class="flex items-center gap-3 whitespace-nowrap"
                             >
-                                [ {{ row.join(", ") }} ]
-                            </div>
-                        </div>
-
-                        <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
-                        >
-                            <span class="text-analog-gray mb-2 block text-xs">
-                                Macierz górna (U)
-                            </span>
-                            <div
-                                v-for="(row, i) in result.iterations[0].U"
-                                :key="i"
-                                class="text-analog-dark text-sm"
-                            >
-                                [ {{ row.join(", ") }} ]
+                                <span class="text-analog-gray-light select-none"
+                                    >[</span
+                                >
+                                <div class="flex gap-3">
+                                    <span
+                                        v-for="(val, j) in row"
+                                        :key="j"
+                                        class="w-12 text-right"
+                                        :class="
+                                            i === j
+                                                ? 'text-analog-orange-dark font-semibold'
+                                                : 'text-analog-dark'
+                                        "
+                                    >
+                                        {{ val.toFixed(2) }}
+                                    </span>
+                                </div>
+                                <span class="text-analog-gray-light select-none"
+                                    >]</span
+                                >
                             </div>
                         </div>
                     </div>
+                </div>
 
-                    <div class="space-y-3">
-                        <FieldLabel>
-                            Rozwiązania dla poszczególnych wektorów b
-                        </FieldLabel>
-
-                        <div
-                            v-for="(sol, idx) in result.iterations[0].solutions"
-                            :key="idx"
-                            class="border-analog-dark/20 bg-analog-paper-light space-y-3 rounded-lg border p-4"
-                        >
+                <div
+                    v-for="(sol, idx) in result.iterations[0].solutions"
+                    :key="idx"
+                >
+                    <FieldLabel>
+                        Rozwiązanie dla wektora b<sub>{{ idx + 1 }}</sub>
+                    </FieldLabel>
+                    <div
+                        class="border-analog-dark/20 bg-analog-paper-light space-y-3 rounded-lg border p-4"
+                    >
+                        <div class="overflow-x-auto text-sm leading-relaxed">
                             <div
-                                class="border-analog-dark/15 text-analog-orange-dark flex items-center justify-between border-b pb-2 text-xs font-bold"
+                                v-for="vector in solutionVectors(sol)"
+                                :key="vector.label"
+                                class="flex items-center gap-3 whitespace-nowrap"
                             >
-                                <span>Wektor b #{{ idx + 1 }}</span>
-                                <span class="text-analog-dark">
-                                    [ {{ sol.b.join(", ") }} ]
+                                <span
+                                    class="text-analog-orange-dark w-28 text-xs font-bold"
+                                >
+                                    {{ vector.label }}
                                 </span>
-                            </div>
-
-                            <div
-                                class="grid grid-cols-1 gap-4 text-sm md:grid-cols-2"
-                            >
-                                <div>
+                                <span class="text-analog-gray-light select-none"
+                                    >[</span
+                                >
+                                <div class="flex gap-3">
                                     <span
-                                        class="text-analog-gray mb-1 block text-xs"
+                                        v-for="(val, j) in vector.values"
+                                        :key="j"
+                                        class="w-12 text-right"
+                                        :class="
+                                            vector.accent
+                                                ? 'text-analog-orange-dark font-semibold'
+                                                : 'text-analog-dark'
+                                        "
                                     >
-                                        Wektor pomocniczy y (Ly = b)
+                                        {{ val.toFixed(2) }}
                                     </span>
-                                    <div class="text-analog-dark">
-                                        [ {{ sol.y.join(", ") }} ]
-                                    </div>
                                 </div>
-
-                                <div>
-                                    <span
-                                        class="text-analog-orange-dark mb-1 block text-xs"
-                                    >
-                                        Rozwiązanie x (Ux = y)
-                                    </span>
-                                    <div
-                                        class="text-analog-orange-dark font-bold"
-                                    >
-                                        [ {{ sol.x.join(", ") }} ]
-                                    </div>
-                                </div>
+                                <span class="text-analog-gray-light select-none"
+                                    >]</span
+                                >
                             </div>
+                        </div>
+
+                        <div
+                            class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
+                        >
+                            <ResultLabel v-for="(val, j) in sol.x" :key="j">
+                                x<sub>{{ j + 1 }}</sub> = {{ formatValue(val) }}
+                            </ResultLabel>
                         </div>
                     </div>
                 </div>
-            </template>
+            </div>
         </template>
     </Method>
 </template>

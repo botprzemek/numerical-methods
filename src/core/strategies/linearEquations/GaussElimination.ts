@@ -1,6 +1,7 @@
+import { hasNonFinite, parseMatrix, parseVector } from "@/core/MatrixUtils";
 import type {
     BackSubstitutionStep,
-    CalculationResult,
+    CalculationOutcome,
     GaussEliminationStep,
     MethodStrategy,
 } from "@/types";
@@ -35,15 +36,21 @@ export class GaussEliminationStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationResult<GaussEliminationStep> {
+    execute(params: Record<string, any>): CalculationOutcome<GaussEliminationStep> {
         try {
-            const A = this.parseMatrix(params.matrixA);
-            const b = this.parseVector(params.vectorB);
+            const A = parseMatrix(params.matrixA);
+            const b = parseVector(params.vectorB);
             const n = A.length;
 
             if (n === 0 || b.length !== n || A.some((r) => r.length !== n)) {
                 return {
-                    value: "Błąd: Wymiary macierzy A i wektora b muszą być spójne (n x n oraz n).",
+                    error: "Błąd: Wymiary macierzy A i wektora b muszą być spójne (n x n oraz n).",
+                };
+            }
+
+            if (hasNonFinite([...A.flat(), ...b])) {
+                return {
+                    error: "Błąd: Wszystkie pola macierzy A i wektora b muszą zawierać liczby.",
                 };
             }
 
@@ -61,7 +68,7 @@ export class GaussEliminationStrategy implements MethodStrategy<
 
                 if (Math.abs(M[maxRow][k]) < 1e-12) {
                     return {
-                        value: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
+                        error: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
                     };
                 }
 
@@ -94,7 +101,7 @@ export class GaussEliminationStrategy implements MethodStrategy<
             for (let i = n - 1; i >= 0; i--) {
                 if (Math.abs(M[i][i]) < 1e-12) {
                     return {
-                        value: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
+                        error: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
                     };
                 }
 
@@ -126,34 +133,8 @@ export class GaussEliminationStrategy implements MethodStrategy<
                 iterations: steps,
             };
         } catch (e) {
-            return { value: "Nieprawidłowy format danych wejściowych." };
+            return { error: "Nieprawidłowy format danych wejściowych." };
         }
     }
 
-    private parseMatrix(input: any): number[][] {
-        if (Array.isArray(input)) {
-            return input.map((row) =>
-                Array.isArray(row)
-                    ? row.map((v) => Number(v) || 0)
-                    : String(row).split(",").map((v) => Number(v.trim()) || 0),
-            );
-        }
-        if (typeof input === "string") {
-            return input
-                .trim()
-                .split("\n")
-                .map((line) => line.split(",").map((v) => parseFloat(v.trim())));
-        }
-        throw new Error("Invalid input");
-    }
-
-    private parseVector(input: any): number[] {
-        if (Array.isArray(input)) {
-            return input.map((v) => Number(v) || 0);
-        }
-        if (typeof input === "string") {
-            return input.split(",").map((v) => parseFloat(v.trim()));
-        }
-        throw new Error("Invalid input");
-    }
 }

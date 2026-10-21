@@ -1,5 +1,6 @@
+import { hasNonFinite, parseMatrix, parseVectors } from "@/core/MatrixUtils";
 import type {
-    CalculationResult,
+    CalculationOutcome,
     LUDecompositionIteration,
     LUSolveResult,
     MethodStrategy,
@@ -12,7 +13,7 @@ export class LUDecompositionStrategy implements MethodStrategy<
     id = "lu-decomposition";
     name = "Rozkład LU";
     description =
-        "Rozkład macierzy A na macierz dolną L i górną U (A = L * U), a następnie rozwiązanie układów Ly = b oraz Ux = y dla jednego lub wielu wektorów wyrazów wolnych b.";
+        "Rozkład macierzy A z częściowym wyborem elementu głównego (PA = LU), a następnie rozwiązanie układów Ly = Pb oraz Ux = y dla jednego lub wielu wektorów wyrazów wolnych b.";
 
     getRequiredParams() {
         return [
@@ -38,63 +39,79 @@ export class LUDecompositionStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationResult<LUDecompositionIteration> {
+    execute(params: Record<string, any>): CalculationOutcome<LUDecompositionIteration> {
         try {
-            const A = this.parseMatrix(params.matrixA);
-            const rawVectors = params.vectorsB ?? params.vectorB;
-            const vectorsB = this.parseMultipleVectors(rawVectors);
+            const A = parseMatrix(params.matrixA);
+            const vectorsB = parseVectors(params.vectorsB ?? params.vectorB);
             const n = A.length;
 
             if (n === 0 || A.some((r) => r.length !== n)) {
+                return { error: "Błąd: Macierz A musi być kwadratowa n x n." };
+            }
+
+            if (hasNonFinite([A, vectorsB].flat(2))) {
                 return {
-                    value: "Błąd: Macierz A musi być kwadratowa n x n.",
+                    error: "Błąd: Wszystkie pola macierzy A i wektorów b muszą zawierać liczby.",
                 };
             }
 
             if (vectorsB.length === 0 || vectorsB.some((v) => v.length !== n)) {
                 return {
-                    value: "Błąd: Każdy wektor b musi mieć długość odpowiadającą wymiarowi macierzy A (n).",
+                    error: "Błąd: Każdy wektor b musi mieć długość odpowiadającą wymiarowi macierzy A (n).",
                 };
             }
 
-            const L: number[][] = Array.from({ length: n }, (_, i) =>
-                Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+            const U = A.map((row) => [...row]);
+            const L: number[][] = Array.from({ length: n }, () =>
+                new Array(n).fill(0),
             );
-            const U = Array.from({ length: n }, () => new Array(n).fill(0));
+            const perm = Array.from({ length: n }, (_, i) => i);
 
-            for (let i = 0; i < n; i++) {
-                for (let k = i; k < n; k++) {
-                    let sum = 0;
-                    for (let j = 0; j < i; j++) {
-                        sum += L[i][j] * U[j][k];
+            for (let k = 0; k < n; k++) {
+                let maxRow = k;
+                for (let i = k + 1; i < n; i++) {
+                    if (Math.abs(U[i][k]) > Math.abs(U[maxRow][k])) {
+                        maxRow = i;
                     }
-                    U[i][k] = A[i][k] - sum;
                 }
 
-                for (let k = i + 1; k < n; k++) {
-                    let sum = 0;
-                    for (let j = 0; j < i; j++) {
-                        sum += L[k][j] * U[j][i];
+                if (Math.abs(U[maxRow][k]) < 1e-12) {
+                    return {
+                        error: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
+                    };
+                }
+
+                if (maxRow !== k) {
+                    [U[k], U[maxRow]] = [U[maxRow], U[k]];
+                    [L[k], L[maxRow]] = [L[maxRow], L[k]];
+                    [perm[k], perm[maxRow]] = [perm[maxRow], perm[k]];
+                }
+
+                L[k][k] = 1;
+                for (let i = k + 1; i < n; i++) {
+                    const factor = U[i][k] / U[k][k];
+                    L[i][k] = factor;
+                    U[i][k] = 0;
+                    for (let j = k + 1; j < n; j++) {
+                        U[i][j] -= factor * U[k][j];
                     }
-                    if (Math.abs(U[i][i]) < 1e-12) {
-                        return {
-                            value: "Błąd: Wyznacznik podmacierzy jest równy 0 (wymagany wybór elementu głównego).",
-                        };
-                    }
-                    L[k][i] = (A[k][i] - sum) / U[i][i];
                 }
             }
 
-            const solutions: LUSolveResult[] = [];
+            const P = perm.map((p) =>
+                Array.from({ length: n }, (_, j) => (j === p ? 1 : 0)),
+            );
 
-            for (const b of vectorsB) {
+            const solutions: LUSolveResult[] = vectorsB.map((b) => {
+                const pb = perm.map((p) => b[p]!);
+
                 const y = new Array(n).fill(0);
                 for (let i = 0; i < n; i++) {
                     let sum = 0;
                     for (let j = 0; j < i; j++) {
                         sum += L[i][j] * y[j];
                     }
-                    y[i] = b[i] - sum;
+                    y[i] = pb[i] - sum;
                 }
 
                 const x = new Array(n).fill(0);
@@ -106,60 +123,15 @@ export class LUDecompositionStrategy implements MethodStrategy<
                     x[i] = (y[i] - sum) / U[i][i];
                 }
 
-                solutions.push({
-                    b: b.map((v) => Number(v.toFixed(4))),
-                    y: y.map((v) => Number(v.toFixed(4))),
-                    x: x.map((v) => Number(v.toFixed(4))),
-                });
-            }
+                return { b, pb, y, x };
+            });
 
             return {
                 value: solutions.map((s) => s.x),
-                iterations: [
-                    {
-                        L: L.map((row) => row.map((v) => Number(v.toFixed(4)))),
-                        U: U.map((row) => row.map((v) => Number(v.toFixed(4)))),
-                        solutions,
-                    },
-                ],
+                iterations: [{ P, L, U, solutions }],
             };
         } catch (e) {
-            return { value: "Nieprawidłowy format danych wejściowych." };
+            return { error: "Nieprawidłowy format danych wejściowych." };
         }
-    }
-
-    private parseMatrix(input: any): number[][] {
-        if (Array.isArray(input)) {
-            return input.map((row) =>
-                Array.isArray(row)
-                    ? row.map((v) => Number(v) || 0)
-                    : String(row).split(",").map((v) => Number(v.trim()) || 0),
-            );
-        }
-        if (typeof input === "string") {
-            return input
-                .trim()
-                .split("\n")
-                .map((line) => line.split(",").map((v) => parseFloat(v.trim())));
-        }
-        throw new Error("Invalid input");
-    }
-
-    private parseMultipleVectors(input: any): number[][] {
-        if (Array.isArray(input)) {
-            if (input.length === 0) return [];
-            if (Array.isArray(input[0])) {
-                return input.map((row: any) => row.map((v: any) => Number(v) || 0));
-            }
-            return [input.map((v: any) => Number(v) || 0)];
-        }
-        if (typeof input === "string") {
-            return input
-                .trim()
-                .split("\n")
-                .filter((line) => line.trim().length > 0)
-                .map((line) => line.split(",").map((v) => parseFloat(v.trim())));
-        }
-        throw new Error("Invalid input");
     }
 }

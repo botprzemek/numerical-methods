@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import { GaussEliminationStrategy } from "@/core/strategies/linearEquations/GaussElimination";
+import { isCalculationError, type CalculationError } from "@/types";
 
 describe("GaussEliminationStrategy", () => {
     let strategy: GaussEliminationStrategy;
@@ -7,6 +8,14 @@ describe("GaussEliminationStrategy", () => {
     beforeEach(() => {
         strategy = new GaussEliminationStrategy();
     });
+
+    const solve = (params: Record<string, any>) => {
+        const result = strategy.execute(params);
+        if (isCalculationError(result)) {
+            throw new Error(result.error);
+        }
+        return result;
+    };
 
     describe("Basic properties and getRequiredParams", () => {
         it("should have correct ID, name, and description", () => {
@@ -42,8 +51,8 @@ describe("GaussEliminationStrategy", () => {
                 vectorB: "1, 2",
             });
 
-            expect(result.value).to.be.a("string");
-            expect(result.value as string).to.include("Błąd:");
+            expect(isCalculationError(result)).to.equal(true);
+            expect((result as CalculationError).error).to.include("Błąd:");
         });
 
         it("should return error message when vector b length is invalid", () => {
@@ -52,8 +61,8 @@ describe("GaussEliminationStrategy", () => {
                 vectorB: "1, 2, 3",
             });
 
-            expect(result.value).to.be.a("string");
-            expect(result.value as string).to.include("Błąd:");
+            expect(isCalculationError(result)).to.equal(true);
+            expect((result as CalculationError).error).to.include("Błąd:");
         });
 
         it("should return syntax error on malformed input data", () => {
@@ -63,7 +72,7 @@ describe("GaussEliminationStrategy", () => {
             });
 
             expect(result).to.deep.equal({
-                value: "Nieprawidłowy format danych wejściowych.",
+                error: "Nieprawidłowy format danych wejściowych.",
             });
         });
 
@@ -73,14 +82,24 @@ describe("GaussEliminationStrategy", () => {
                 vectorB: "3, 6",
             });
 
-            expect(result.value).to.be.a("string");
-            expect(result.value as string).to.include("osobliwa");
+            expect(isCalculationError(result)).to.equal(true);
+            expect((result as CalculationError).error).to.include("osobliwa");
+        });
+
+        it("should return error when a field is empty", () => {
+            const result = strategy.execute({
+                matrixA: "1, \n0, 1",
+                vectorB: "1, 2",
+            });
+
+            expect(isCalculationError(result)).to.equal(true);
+            expect((result as CalculationError).error).to.include("Błąd:");
         });
     });
 
     describe("execute() - Elimination Steps and Mathematical Accuracy", () => {
         it("should solve default 3x3 system using partial pivoting and forward elimination", () => {
-            const result = strategy.execute({
+            const result = solve({
                 matrixA: [
                     [2, 1, -1],
                     [-3, -1, 2],
@@ -107,7 +126,7 @@ describe("GaussEliminationStrategy", () => {
         });
 
         it("should handle partial pivoting correctly when pivot element is initially 0", () => {
-            const result = strategy.execute({
+            const result = solve({
                 matrixA: [
                     [0, 2],
                     [3, 1],
