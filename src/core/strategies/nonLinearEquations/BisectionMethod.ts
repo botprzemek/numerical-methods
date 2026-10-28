@@ -51,10 +51,9 @@ export class BisectionMethodStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        BisectionMethodExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, BisectionMethodExtra> {
         const funcStr = params.funcStr || "x^3 - x - 2";
 
         let f: CompiledExpression;

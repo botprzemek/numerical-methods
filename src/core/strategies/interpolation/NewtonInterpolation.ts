@@ -30,10 +30,9 @@ export class NewtonInterpolationStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        NewtonInterpolationExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, NewtonInterpolationExtra> {
         const rawPoints = params.points || [];
         if (!Array.isArray(rawPoints) || rawPoints.length < 2) {
             return { error: "Wymagane są co najmniej 2 punkty" };

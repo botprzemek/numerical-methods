@@ -37,7 +37,9 @@ export class PolynomialApproximationStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<
         Record<string, unknown>,
         PolynomialApproximationExtra
     > {

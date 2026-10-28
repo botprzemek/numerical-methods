@@ -45,10 +45,9 @@ export class GaussQuadratureStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        GaussQuadratureExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, GaussQuadratureExtra> {
         const funcStr = params.funcStr || "x^3 + 1";
 
         let f: CompiledExpression;

@@ -49,3 +49,40 @@ export function parseVectors(input: unknown): number[][] {
 
 export const hasNonFinite = (values: number[]): boolean =>
     values.some((v) => !Number.isFinite(v));
+
+export function isStrictlyDiagonallyDominant(matrix: number[][]): boolean {
+    const n = matrix.length;
+    if (n === 0) return false;
+    for (let i = 0; i < n; i++) {
+        let offDiagSum = 0;
+        for (let j = 0; j < n; j++) {
+            if (j !== i) {
+                offDiagSum += Math.abs(matrix[i]![j]!);
+            }
+        }
+        if (Math.abs(matrix[i]![i]!) <= offDiagSum) {
+            return false;
+        }
+    }
+    return true;
+}
+
+export function computeResidualNorm(
+    A: number[][],
+    b: number[],
+    x: number[],
+): number {
+    const n = A.length;
+    let maxRes = 0;
+    for (let i = 0; i < n; i++) {
+        let sum = 0;
+        for (let j = 0; j < n; j++) {
+            sum += A[i]![j]! * x[j]!;
+        }
+        const res = Math.abs(b[i]! - sum);
+        if (res > maxRes) {
+            maxRes = res;
+        }
+    }
+    return maxRes;
+}

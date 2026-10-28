@@ -136,5 +136,35 @@ describe("GaussEliminationStrategy", () => {
 
             expect(result.value).to.deep.equal([1, 2]);
         });
+
+        it("should format back-substitution with + when subtracting a negative sum (no '- -')", () => {
+            // Upper triangular:
+            // 2*x1 + 2*x2 = 4
+            // 0*x1 + 1*x2 = -3
+            // => x2 = -3
+            // => sum for x1 is 2 * (-3) = -6
+            // => x1 = (4 - (-6)) / 2 = 5
+            const result = solve({
+                matrixA: [
+                    [2, 2],
+                    [0, 1],
+                ],
+                vectorB: [4, -3],
+            });
+
+            expect(result.value).to.deep.equal([5, -3]);
+            const backSubStep = result.iterations?.find(
+                (step) => step.type === "back-substitution",
+            );
+            expect(backSubStep).to.exist;
+            if (backSubStep && backSubStep.type === "back-substitution") {
+                const x1Step = backSubStep.backSubSteps.find(
+                    (s) => s.varName === "x1",
+                );
+                expect(x1Step).to.exist;
+                expect(x1Step?.expression).to.not.include("- -");
+                expect(x1Step?.expression).to.equal("(4.00 + 6.00) / 2.00");
+            }
+        });
     });
 });

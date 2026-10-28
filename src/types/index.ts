@@ -131,6 +131,21 @@ export interface LUDecompositionIteration {
     solutions: LUSolveResult[];
 }
 
+export interface IterativeLinearStep {
+    iteration: number;
+    values: number[];
+    diff: number;
+    residualNorm: number;
+}
+
+export type IterativeLinearExtra = {
+    converged: boolean;
+    totalIterations: number;
+    isDiagonallyDominant: boolean;
+    omega?: number;
+    message?: string;
+};
+
 export type LinearLeastSquaresExtra = {
     equation: string;
     rSquared: string;
