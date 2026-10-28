@@ -28,7 +28,9 @@ export class ErrorTheoryStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationResult<AbsRelErrorIteration> {
+    execute(
+        params: Record<string, any>,
+    ): CalculationResult<AbsRelErrorIteration> {
         const points = params.dataPoints || params.points || [];
 
         if (!Array.isArray(points) || points.length === 0) {

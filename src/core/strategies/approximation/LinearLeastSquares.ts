@@ -31,10 +31,9 @@ export class LinearLeastSquaresStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        LinearLeastSquaresExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, LinearLeastSquaresExtra> {
         const rawPoints = params.points || [];
         if (!Array.isArray(rawPoints) || rawPoints.length < 2) {
             return { error: "Wymagane są co najmniej 2 punkty" };

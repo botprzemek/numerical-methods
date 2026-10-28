@@ -69,6 +69,22 @@ const ALL_METHOD_DEFINITIONS: MethodDefinition[] = [
         "linearEquations",
         "LUDecomposition",
     ),
+    define("jacobi", "Metoda Jacobiego", "linearEquations", "Jacobi"),
+    define(
+        "gauss-seidel",
+        "Metoda Gaussa-Seidla",
+        "linearEquations",
+        "GaussSeidel",
+    ),
+    define("sor", "Metoda nadrelaksacji (SOR)", "linearEquations", "SOR"),
+    define("jacobi", "Metoda Jacobiego", "linearEquations", "Jacobi"),
+    define(
+        "gauss-seidel",
+        "Metoda Gaussa-Seidla",
+        "linearEquations",
+        "GaussSeidel",
+    ),
+    define("sor", "Metoda nadrelaksacji (SOR)", "linearEquations", "SOR"),
     define(
         "bisection",
         "Metoda Bisekcji",

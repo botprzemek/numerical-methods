@@ -51,10 +51,9 @@ export class NewtonMethodStrategy implements MethodStrategy<
         return (fPlus - fMinus) / (2 * h);
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        NewtonMethodExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, NewtonMethodExtra> {
         const funcStr = params.funcStr || "x^3 - x - 2";
 
         let f: CompiledExpression;

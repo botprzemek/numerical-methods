@@ -113,12 +113,22 @@ export class GaussEliminationStrategy implements MethodStrategy<
                 }
                 x[i] = (vecB[i] - sum) / M[i][i];
 
+                const bStr = vecB[i].toFixed(2);
+                const diagStr = M[i][i].toFixed(2);
+                const sumRounded = Number(sum.toFixed(2));
+
+                let expression: string;
+                if (sumRounded === 0) {
+                    expression = `${bStr} / ${diagStr}`;
+                } else if (sumRounded < 0) {
+                    expression = `(${bStr} + ${Math.abs(sum).toFixed(2)}) / ${diagStr}`;
+                } else {
+                    expression = `(${bStr} - ${sum.toFixed(2)}) / ${diagStr}`;
+                }
+
                 backSubSteps.unshift({
                     varName: `x${i + 1}`,
-                    expression:
-                        sum === 0
-                            ? `${vecB[i].toFixed(2)} / ${M[i][i].toFixed(2)}`
-                            : `(${vecB[i].toFixed(2)} - ${sum.toFixed(2)}) / ${M[i][i].toFixed(2)}`,
+                    expression,
                     val: Number(x[i].toFixed(4)),
                 });
             }

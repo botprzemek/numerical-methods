@@ -11,7 +11,8 @@ export class LagrangeInterpolationStrategy implements MethodStrategy<
 > {
     id = "lagrange-interpolation";
     name = "Interpolacja Lagrange'a";
-    description = "Wyznaczanie wielomianu interpolacyjnego przechodzącego przez podane punkty węzłowe.";
+    description =
+        "Wyznaczanie wielomianu interpolacyjnego przechodzącego przez podane punkty węzłowe.";
 
     getRequiredParams() {
         return [
@@ -29,10 +30,9 @@ export class LagrangeInterpolationStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        LagrangeInterpolationExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, LagrangeInterpolationExtra> {
         const rawPoints = params.points || [];
         if (!Array.isArray(rawPoints) || rawPoints.length < 2) {
             return { error: "Wymagane są co najmniej 2 punkty" };
@@ -114,7 +114,9 @@ export class LagrangeInterpolationStrategy implements MethodStrategy<
                         {
                             label: "Węzły interpolacji",
                             data: chartLabels.map((lx) => {
-                                const found = points.find((p) => Math.abs(p.x - Number(lx)) < dx / 2);
+                                const found = points.find(
+                                    (p) => Math.abs(p.x - Number(lx)) < dx / 2,
+                                );
                                 return found ? found.y : null;
                             }),
                             borderColor: "rgba(194, 65, 12, 1)",

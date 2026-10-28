@@ -34,10 +34,9 @@ export class ForwardDifferenceStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        ForwardDifferenceExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, ForwardDifferenceExtra> {
         const { funcStr, x0, h } = params;
         const x = Number(x0);
         const step = Number(h);

@@ -34,10 +34,9 @@ export class CentralDifferenceStrategy implements MethodStrategy<
         ];
     }
 
-    execute(params: Record<string, any>): CalculationOutcome<
-        Record<string, unknown>,
-        CentralDifferenceExtra
-    > {
+    execute(
+        params: Record<string, any>,
+    ): CalculationOutcome<Record<string, unknown>, CentralDifferenceExtra> {
         const { funcStr, x0, h } = params;
         const x = Number(x0);
         const step = Number(h);
