@@ -5,6 +5,7 @@ import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import LinearPerturbationResearch from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
 import { useMethods } from "@/composables/useMethods";
 import type { GaussEliminationStrategy } from "@/core/strategies/linearEquations/GaussElimination";
 import {
@@ -244,6 +245,13 @@ onUnmounted(() => {
                     </template>
                 </div>
             </div>
+        </template>
+
+        <template #research>
+            <LinearPerturbationResearch
+                :matrix-a="matrixA"
+                :vector-b="vectorB"
+            />
         </template>
     </Method>
 </template>

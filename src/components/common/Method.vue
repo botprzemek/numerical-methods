@@ -4,6 +4,7 @@ import Card from "@/components/common/Card.vue";
 defineProps<{
     inputTitle?: string;
     solutionTitle?: string;
+    researchTitle?: string;
     loading?: boolean;
 }>();
 </script>
@@ -21,6 +22,13 @@ defineProps<{
 
         <Card :title="solutionTitle || 'Rozwiązanie'">
             <slot name="solution" />
+        </Card>
+
+        <Card
+            v-if="$slots.research"
+            :title="researchTitle || 'Analiza zaburzeń'"
+        >
+            <slot name="research" />
         </Card>
     </section>
 </template>

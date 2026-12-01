@@ -4,6 +4,7 @@ import {
     isStrictlyDiagonallyDominant,
     parseMatrix,
     parseVector,
+    reorderForNonZeroDiagonal,
 } from "@/core/MatrixUtils";
 import type {
     CalculationOutcome,
@@ -91,13 +92,15 @@ export class GaussSeidelStrategy implements MethodStrategy<
                 };
             }
 
-            for (let i = 0; i < n; i++) {
-                if (Math.abs(A[i]![i]!) < 1e-12) {
-                    return {
-                        error: `Błąd: Element na głównej przekątnej A[${i + 1}][${i + 1}] jest bliski zeru (dzielenie przez 0). Metoda Gaussa-Seidla wymaga niezerowych elementów diagonalnych.`,
-                    };
-                }
+            const reordered = reorderForNonZeroDiagonal(A, b);
+            if (!reordered) {
+                return {
+                    error: "Błąd: Macierz A zawiera zera na głównej przekątnej i nie można ich wyeliminować poprzez zmianę kolejności równań. Metoda Gaussa-Seidla wymaga niezerowych elementów diagonalnych.",
+                };
             }
+            const workA = reordered.matrix;
+            const workB = reordered.vector;
+            const rowOrder = reordered.rowOrder.map((idx) => idx + 1);
 
             let xPrev: number[];
             if (
@@ -141,7 +144,7 @@ export class GaussSeidelStrategy implements MethodStrategy<
                 };
             }
 
-            const isDiagonallyDominant = isStrictlyDiagonallyDominant(A);
+            const isDiagonallyDominant = isStrictlyDiagonallyDominant(workA);
             const iterations: IterativeLinearStep[] = [];
             let converged = false;
             let lastDiff = 0;
@@ -152,10 +155,10 @@ export class GaussSeidelStrategy implements MethodStrategy<
                     let sum = 0;
                     for (let j = 0; j < n; j++) {
                         if (j !== i) {
-                            sum += A[i]![j]! * xNext[j]!;
+                            sum += workA[i]![j]! * xNext[j]!;
                         }
                     }
-                    xNext[i] = (b[i]! - sum) / A[i]![i]!;
+                    xNext[i] = (workB[i]! - sum) / workA[i]![i]!;
                 }
 
                 if (
@@ -176,7 +179,7 @@ export class GaussSeidelStrategy implements MethodStrategy<
                 }
                 lastDiff = diff;
 
-                const resNorm = computeResidualNorm(A, b, xNext);
+                const resNorm = computeResidualNorm(workA, workB, xNext);
                 iterations.push({
                     iteration: k,
                     values: xNext.map((v) => Number(v.toFixed(6))),
@@ -198,6 +201,13 @@ export class GaussSeidelStrategy implements MethodStrategy<
                 converged,
                 totalIterations: iterations.length,
                 isDiagonallyDominant,
+                rowsReordered: reordered.reordered,
+                ...(reordered.reordered
+                    ? {
+                          rowOrder,
+                          message: `Zmieniono kolejność równań (nowa kolejność wierszy: ${rowOrder.join(", ")}), aby wyeliminować zera na głównej przekątnej bez wpływu na rozwiązanie.`,
+                      }
+                    : {}),
                 iterations,
                 chartData: {
                     data: {

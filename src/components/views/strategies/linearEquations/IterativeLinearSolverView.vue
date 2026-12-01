@@ -16,6 +16,9 @@ import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import LinearPerturbationResearch, {
+    type PerturbedSolverCallback,
+} from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
 import { useMethods } from "@/composables/useMethods";
 import type {
     CalculationResult,
@@ -68,6 +71,11 @@ const result = ref<CalculationResult<
 > | null>(null);
 const error = ref<string | null>(null);
 const isLoading = ref(true);
+const activeStrategy = ref<MethodStrategy<
+    Record<string, any>,
+    IterativeLinearStep,
+    IterativeLinearExtra
+> | null>(null);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const handleSizeChange = (newSize: number) => {
@@ -116,6 +124,7 @@ const calculate = async () => {
                 >
             >();
         if (strategy) {
+            activeStrategy.value = strategy;
             const params: Record<string, any> = {
                 matrixA: serializeMatrix(),
                 vectorB: serializeVector(),
@@ -160,6 +169,37 @@ watch(
 onUnmounted(() => {
     if (debounceTimer) clearTimeout(debounceTimer);
 });
+
+const solvePerturbedForResearch: PerturbedSolverCallback = (
+    perturbedA,
+    perturbedB,
+) => {
+    const strategy = activeStrategy.value;
+    if (!strategy) return null;
+
+    const params: Record<string, any> = {
+        matrixA: perturbedA,
+        vectorB: perturbedB,
+        initialGuess: initialGuess.value,
+        tolerance: tolerance.value,
+        maxIterations: maxIterations.value,
+    };
+    if (props.isSor) {
+        params.omega = omega.value;
+    }
+
+    const res = strategy.execute(params);
+    if (isCalculationError(res)) {
+        return { error: res.error };
+    }
+
+    const lastStep = res.iterations?.[res.iterations.length - 1];
+    const solution = lastStep ? lastStep.values : (res.value as number[]);
+    return {
+        solution,
+        iterations: res.totalIterations,
+    };
+};
 </script>
 
 <template>
@@ -308,6 +348,14 @@ onUnmounted(() => {
                     </ResultLabel>
                 </div>
 
+                <!-- Reordering notice -->
+                <div
+                    v-if="result.message"
+                    class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900"
+                >
+                    {{ result.message }}
+                </div>
+
                 <!-- Info metrics -->
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div
@@ -450,6 +498,15 @@ onUnmounted(() => {
                     </table>
                 </div>
             </div>
+        </template>
+
+        <template #research>
+            <LinearPerturbationResearch
+                :matrix-a="matrixA"
+                :vector-b="vectorB"
+                :solve-perturbed="solvePerturbedForResearch"
+                :method-label="activeStrategy?.name"
+            />
         </template>
     </Method>
 </template>
