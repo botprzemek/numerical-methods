@@ -206,9 +206,9 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
     <Method :loading="isLoading" :solution-title="solutionTitle">
         <template #input>
             <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     <div>
-                        <FieldLabel>Wymiar macierzy A (N x N)</FieldLabel>
+                        <FieldLabel>Wymiar macierzy A</FieldLabel>
                         <FormInput
                             type="number"
                             min="2"
@@ -361,14 +361,12 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                     <div
                         class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                     >
-                        <span
-                            class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                        >
+                        <span class="text-analog-dark/60 mb-2 block text-xs">
                             Status zbieżności
                         </span>
                         <span
                             :class="[
-                                'text-sm font-bold',
+                                'text-sm',
                                 result.converged
                                     ? 'text-emerald-700'
                                     : 'text-amber-700',
@@ -385,12 +383,10 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                     <div
                         class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                     >
-                        <span
-                            class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                        >
+                        <span class="text-analog-dark/60 mb-2 block text-xs">
                             Liczba iteracji
                         </span>
-                        <span class="text-analog-orange-dark text-sm font-bold">
+                        <span class="text-analog-orange-dark text-sm">
                             {{ result.totalIterations }} / {{ maxIterations }}
                         </span>
                     </div>
@@ -398,14 +394,12 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                     <div
                         class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                     >
-                        <span
-                            class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                        >
+                        <span class="text-analog-dark/60 mb-2 block text-xs">
                             Dominacja przekątniowa
                         </span>
                         <span
                             :class="[
-                                'text-sm font-bold',
+                                'text-sm',
                                 result.isDiagonallyDominant
                                     ? 'text-emerald-700'
                                     : 'text-analog-dark/70',
@@ -425,11 +419,9 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                     v-if="result.chartData && result.chartData.data"
                     class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
                 >
-                    <div
-                        class="text-analog-gray mb-2 text-xs font-bold tracking-wider uppercase"
-                    >
+                    <span class="text-analog-dark/60 mb-2 block text-xs">
                         Zbieżność zmiennych w kolejnych iteracjach
-                    </div>
+                    </span>
                     <div class="h-64">
                         <Line
                             :data="result.chartData.data"

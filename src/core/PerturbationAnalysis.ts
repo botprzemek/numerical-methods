@@ -55,7 +55,10 @@ export interface PerturbationAnalysisResult {
 
 const PIVOT_EPS = 1e-12;
 
-export function vectorNorm(v: number[], normType: MatrixNormType = "inf"): number {
+export function vectorNorm(
+    v: number[],
+    normType: MatrixNormType = "inf",
+): number {
     if (v.length === 0) return 0;
     if (normType === "1") {
         return v.reduce((sum, val) => sum + Math.abs(val), 0);
@@ -323,7 +326,8 @@ export function analyzePerturbation(
                 boundNote =
                     "Wektor b jest zerowy — względne oszacowanie dla łącznego zaburzenia A i b nie jest zdefiniowane.";
             } else {
-                theoreticalBound = (condA / (1 - stabilityFactor)) * inputRelSum;
+                theoreticalBound =
+                    (condA / (1 - stabilityFactor)) * inputRelSum;
                 theoreticalAbsBound =
                     normX > 1e-15 ? theoreticalBound * normX : null;
             }

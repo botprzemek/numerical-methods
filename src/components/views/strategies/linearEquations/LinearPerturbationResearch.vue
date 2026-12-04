@@ -267,57 +267,39 @@ const chartOptions: ChartOptions<"bar"> = {
         },
     },
 };
+const isDeltaMenuOpen = ref(false);
+
+const runDeltaAction = (action: () => void) => {
+    action();
+    isDeltaMenuOpen.value = false;
+};
 </script>
 
 <template>
     <div class="space-y-5">
         <!-- Controls header -->
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
             <div>
                 <FieldLabel>Zaburzane dane</FieldLabel>
-                <div class="flex flex-wrap gap-1.5">
-                    <button
-                        v-for="opt in [
-                            { id: 'vectorB', label: 'Wektor b (Δb)' },
-                            { id: 'matrixA', label: 'Macierz A (ΔA)' },
-                            { id: 'both', label: 'Oba (ΔA i Δb)' },
-                        ] as const"
-                        :key="opt.id"
-                        type="button"
-                        @click="mode = opt.id"
-                        :class="[
-                            'rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                            mode === opt.id
-                                ? 'border-analog-orange bg-analog-orange text-white'
-                                : 'border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange',
-                        ]"
-                    >
-                        {{ opt.label }}
-                    </button>
-                </div>
+                <select
+                    v-model="mode"
+                    class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange hover:border-analog-gray w-full rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:outline-none"
+                >
+                    <option value="vectorB">Wektor b (Δb)</option>
+                    <option value="matrixA">Macierz A (ΔA)</option>
+                    <option value="both">Oba (ΔA i Δb)</option>
+                </select>
             </div>
 
             <div>
                 <FieldLabel>Norma wektorowa / macierzowa</FieldLabel>
-                <div class="flex gap-1.5">
-                    <button
-                        v-for="opt in [
-                            { id: 'inf', label: '||·||∞ (maksimum)' },
-                            { id: '1', label: '||·||₁ (kolumnowa)' },
-                        ] as const"
-                        :key="opt.id"
-                        type="button"
-                        @click="normType = opt.id"
-                        :class="[
-                            'rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors',
-                            normType === opt.id
-                                ? 'border-analog-orange bg-analog-orange text-white'
-                                : 'border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange',
-                        ]"
-                    >
-                        {{ opt.label }}
-                    </button>
-                </div>
+                <select
+                    v-model="normType"
+                    class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange hover:border-analog-gray w-full rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:outline-none"
+                >
+                    <option value="inf">||·||∞ (maksimum)</option>
+                    <option value="1">||·||₁ (kolumnowa)</option>
+                </select>
             </div>
 
             <div>
@@ -329,27 +311,55 @@ const chartOptions: ChartOptions<"bar"> = {
                         v-model="deltaMagnitude"
                         class="w-24 text-center"
                     />
-                    <button
-                        type="button"
-                        @click="applyUniformDelta"
-                        class="border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange hover:text-analog-orange rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors"
-                    >
-                        Ustaw +δ
-                    </button>
-                    <button
-                        type="button"
-                        @click="applyRandomDelta"
-                        class="border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange hover:text-analog-orange rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors"
-                    >
-                        Losowe ±δ
-                    </button>
-                    <button
-                        type="button"
-                        @click="resetPerturbations"
-                        class="border-analog-gray-light bg-analog-paper-light text-analog-gray hover:border-rose-400 hover:text-rose-600 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors"
-                    >
-                        Wyzeruj
-                    </button>
+                    <div class="relative">
+                        <button
+                            type="button"
+                            @click="isDeltaMenuOpen = !isDeltaMenuOpen"
+                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark hover:border-analog-orange flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors"
+                        >
+                            <span>Zastosuj</span>
+                            <svg
+                                class="h-3.5 w-3.5 transition-transform duration-150"
+                                :class="isDeltaMenuOpen ? 'rotate-180' : ''"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M19 9l-7 7-7-7"
+                                />
+                            </svg>
+                        </button>
+                        <div
+                            v-if="isDeltaMenuOpen"
+                            class="border-analog-gray-light bg-analog-paper-light absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border shadow-md"
+                        >
+                            <button
+                                type="button"
+                                @click="runDeltaAction(applyUniformDelta)"
+                                class="text-analog-dark hover:bg-analog-orange/10 hover:text-analog-orange block w-full px-3 py-2 text-left text-sm transition-colors"
+                            >
+                                Ustaw +δ
+                            </button>
+                            <button
+                                type="button"
+                                @click="runDeltaAction(applyRandomDelta)"
+                                class="text-analog-dark hover:bg-analog-orange/10 hover:text-analog-orange block w-full px-3 py-2 text-left text-sm transition-colors"
+                            >
+                                Losowe ±δ
+                            </button>
+                            <button
+                                type="button"
+                                @click="runDeltaAction(resetPerturbations)"
+                                class="text-analog-gray block w-full px-3 py-2 text-left text-sm transition-colors hover:bg-rose-50 hover:text-rose-600"
+                            >
+                                Wyzeruj
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -362,9 +372,7 @@ const chartOptions: ChartOptions<"bar"> = {
             <FieldLabel v-else-if="mode === 'matrixA'">
                 Zaburzenie macierzy współczynników ΔA
             </FieldLabel>
-            <FieldLabel v-else>
-                Zaburzenie układu [ΔA | Δb]
-            </FieldLabel>
+            <FieldLabel v-else> Zaburzenie układu [ΔA | Δb] </FieldLabel>
 
             <div class="overflow-x-auto py-1">
                 <!-- Only Δb -->
@@ -379,9 +387,9 @@ const chartOptions: ChartOptions<"bar"> = {
                             type="number"
                             step="any"
                             v-model="deltaB[idx]"
-                            class="text-analog-orange-dark w-20 text-center font-semibold"
+                            class="text-analog-orange-dark w-20 text-center"
                         />
-                        <span class="text-analog-gray-light text-[10px]">
+                        <span class="text-analog-gray-light text-xs">
                             Δb<sub>{{ idx + 1 }}</sub>
                         </span>
                     </div>
@@ -441,9 +449,7 @@ const chartOptions: ChartOptions<"bar"> = {
                 <div
                     class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                 >
-                    <span
-                        class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                    >
+                    <span class="text-analog-dark/60 mb-2 block text-xs">
                         Uwarunkowanie κ<sub>{{ normLabel }}</sub
                         >(A)
                     </span>
@@ -471,9 +477,7 @@ const chartOptions: ChartOptions<"bar"> = {
                 <div
                     class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                 >
-                    <span
-                        class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                    >
+                    <span class="text-analog-dark/60 mb-2 block text-xs">
                         Zaburzenie względne wejścia
                     </span>
                     <span
@@ -502,9 +506,7 @@ const chartOptions: ChartOptions<"bar"> = {
                 <div
                     class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                 >
-                    <span
-                        class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                    >
+                    <span class="text-analog-dark/60 mb-2 block text-xs">
                         Rzeczywisty błąd ||Δx||/||x||
                     </span>
                     <span
@@ -522,20 +524,18 @@ const chartOptions: ChartOptions<"bar"> = {
                 <div
                     class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                 >
-                    <span
-                        class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                    >
+                    <span class="text-analog-dark/60 mb-2 block text-xs">
                         Oszacowanie teoretyczne
                     </span>
                     <span
                         class="mt-0.5 block text-base font-bold text-emerald-700"
                     >
-                        {{
-                            formatPercent(analysisState.data.theoreticalBound)
-                        }}
+                        {{ formatPercent(analysisState.data.theoreticalBound) }}
                     </span>
                     <span
-                        v-if="analysisState.data.withinTheoreticalBound === true"
+                        v-if="
+                            analysisState.data.withinTheoreticalBound === true
+                        "
                         class="block text-xs font-semibold text-emerald-700"
                     >
                         Zgodne z teorią
@@ -571,21 +571,23 @@ const chartOptions: ChartOptions<"bar"> = {
             <div
                 class="border-analog-gray-light bg-analog-paper-light rounded-lg border px-3.5 py-2.5 text-xs"
             >
+                <span>Wzór teoretyczny: </span>
                 <div class="text-analog-dark font-medium">
-                    <span class="font-bold">Wzór teoretyczny: </span>
+                    <br />
                     <span v-if="analysisState.data.normDeltaA === 0">
-                        ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub
-                            >{{ normLabel }}</sub
-                        >
+                        ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub>{{
+                            normLabel
+                        }}</sub>
                         ≤ κ<sub>{{ normLabel }}</sub
-                        >(A) · (||Δb||<sub>{{ normLabel }}</sub> / ||b||<sub
-                            >{{ normLabel }}</sub
+                        >(A) · (||Δb||<sub>{{ normLabel }}</sub> / ||b||<sub>{{
+                            normLabel
+                        }}</sub
                         >)
                     </span>
                     <span v-else>
-                        ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub
-                            >{{ normLabel }}</sub
-                        >
+                        ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub>{{
+                            normLabel
+                        }}</sub>
                         ≤ [κ<sub>{{ normLabel }}</sub
                         >(A) / (1 − κ<sub>{{ normLabel }}</sub
                         >(A)·||ΔA||/||A||)] · (||ΔA||/||A|| + ||Δb||/||b||)
@@ -620,9 +622,7 @@ const chartOptions: ChartOptions<"bar"> = {
                 v-if="chartData"
                 class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
             >
-                <div
-                    class="text-analog-gray mb-2 text-xs font-bold tracking-wider uppercase"
-                >
+                <div class="text-analog-gray mb-2 text-xs">
                     Porównanie: zaburzenie wejścia vs. błąd rzeczywisty vs.
                     oszacowanie teoretyczne
                 </div>
@@ -637,7 +637,7 @@ const chartOptions: ChartOptions<"bar"> = {
             >
                 <table class="min-w-full text-left text-xs whitespace-nowrap">
                     <thead
-                        class="border-analog-gray-light bg-analog-paper border-b uppercase"
+                        class="border-analog-gray-light bg-analog-paper border-b"
                     >
                         <tr>
                             <th class="px-4 py-2.5 font-semibold">Zmienna</th>
@@ -648,9 +648,7 @@ const chartOptions: ChartOptions<"bar"> = {
                                 Zaburzone x̃<sub>i</sub>
                             </th>
                             <th class="px-4 py-2.5 font-semibold">
-                                Błąd bezwzględny |x̃<sub>i</sub> − x<sub
-                                    >i</sub
-                                >|
+                                Błąd bezwzględny |x̃<sub>i</sub> − x<sub>i</sub>|
                             </th>
                             <th class="px-4 py-2.5 font-semibold">
                                 Błąd względny

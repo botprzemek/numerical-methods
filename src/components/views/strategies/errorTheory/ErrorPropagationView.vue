@@ -165,7 +165,6 @@ onUnmounted(() => {
                             />
 
                             <RowControls
-                                class="w-10"
                                 :movable="false"
                                 @remove="removeVariable(index)"
                             />
