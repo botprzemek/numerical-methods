@@ -86,9 +86,9 @@ describe("SORStrategy", () => {
             expect((resTooLarge as CalculationError).error).to.include("ω");
         });
 
-        it("should return error when diagonal element is zero", () => {
+        it("should return error when diagonal zeros cannot be eliminated by row reordering", () => {
             const result = strategy.execute({
-                matrixA: "0, 2\n2, 4",
+                matrixA: "0, 2\n0, 4",
                 vectorB: "3, 6",
             });
 
@@ -162,6 +162,26 @@ describe("SORStrategy", () => {
                 );
                 expect(sorResult.value).to.deep.equal(gsResult.value);
             }
+        });
+
+        it("should reorder equations when a zero appears on the diagonal and preserve the solution", () => {
+            const result = solve({
+                matrixA: [
+                    [0, 1, 5],
+                    [5, 1, 0],
+                    [1, 5, 1],
+                ],
+                vectorB: [-3, 7, 10],
+                omega: 1.1,
+                tolerance: 0.0001,
+            });
+
+            expect(result.value).to.deep.equal([1, 2, -1]);
+            expect(result.converged).to.equal(true);
+            expect(result.isDiagonallyDominant).to.equal(true);
+            expect(result.rowsReordered).to.equal(true);
+            expect(result.rowOrder).to.deep.equal([2, 3, 1]);
+            expect(result.message).to.be.a("string").and.include("2, 3, 1");
         });
     });
 });

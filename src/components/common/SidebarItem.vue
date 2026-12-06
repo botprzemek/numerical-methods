@@ -9,7 +9,7 @@ const active = defineModel<boolean>({ default: false });
 <template>
     <li
         :class="[
-            'rounded-lg px-3 py-2',
+            'min-w-0 rounded-lg px-3 py-2',
             'group transition-colors duration-150',
             active
                 ? 'bg-analog-orange'
@@ -20,7 +20,7 @@ const active = defineModel<boolean>({ default: false });
         <button
             type="button"
             :aria-current="active ? 'true' : undefined"
-            class="flex w-full items-center gap-2 text-xs transition-colors duration-150"
+            class="flex w-full min-w-0 items-center gap-2 text-xs transition-colors duration-150"
         >
             <span
                 :class="[

@@ -85,9 +85,9 @@ describe("JacobiStrategy", () => {
             });
         });
 
-        it("should return error when diagonal element is zero", () => {
+        it("should return error when diagonal zeros cannot be eliminated by row reordering", () => {
             const result = strategy.execute({
-                matrixA: "0, 2\n2, 4",
+                matrixA: "0, 2\n0, 4",
                 vectorB: "3, 6",
             });
 
@@ -198,6 +198,29 @@ describe("JacobiStrategy", () => {
             expect(result.converged).to.equal(false);
             expect(result.totalIterations).to.equal(2);
             expect(result.iterations).to.have.lengthOf(2);
+        });
+
+        it("should reorder equations when a zero appears on the diagonal and preserve the solution", () => {
+            // Reordered version of a strictly diagonally dominant 3x3 system:
+            // Eq1: 0*x1 + 1*x2 + 5*x3 = -3  (x1=1, x2=2, x3=-1 -> 2 - 5 = -3)
+            // Eq2: 5*x1 + 1*x2 + 0*x3 = 7   (5 + 2 = 7)
+            // Eq3: 1*x1 + 5*x2 + 1*x3 = 10  (1 + 10 - 1 = 10)
+            const result = solve({
+                matrixA: [
+                    [0, 1, 5],
+                    [5, 1, 0],
+                    [1, 5, 1],
+                ],
+                vectorB: [-3, 7, 10],
+                tolerance: 0.0001,
+            });
+
+            expect(result.value).to.deep.equal([1, 2, -1]);
+            expect(result.converged).to.equal(true);
+            expect(result.isDiagonallyDominant).to.equal(true);
+            expect(result.rowsReordered).to.equal(true);
+            expect(result.rowOrder).to.deep.equal([2, 3, 1]);
+            expect(result.message).to.be.a("string").and.include("2, 3, 1");
         });
     });
 });

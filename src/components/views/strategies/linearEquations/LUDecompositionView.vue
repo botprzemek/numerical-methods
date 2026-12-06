@@ -7,6 +7,7 @@ import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import RowControls from "@/components/common/RowControls.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import LinearPerturbationResearch from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
 import { useMethods } from "@/composables/useMethods";
 import type { LUDecompositionStrategy } from "@/core/strategies/linearEquations/LUDecomposition";
 import {
@@ -32,6 +33,7 @@ const vectorsB = ref<number[][]>([
 const result = ref<CalculationResult<LUDecompositionIteration> | null>(null);
 const error = ref<string | null>(null);
 const isLoading = ref(true);
+const researchVectorIdx = ref(0);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const handleSizeChange = (newSize: number) => {
@@ -64,6 +66,9 @@ const addVectorB = () => {
 const removeVectorB = (index: number) => {
     if (vectorsB.value.length > 1) {
         vectorsB.value.splice(index, 1);
+        if (researchVectorIdx.value >= vectorsB.value.length) {
+            researchVectorIdx.value = vectorsB.value.length - 1;
+        }
     }
 };
 
@@ -320,6 +325,35 @@ onUnmounted(() => {
                         </div>
                     </div>
                 </div>
+            </div>
+        </template>
+
+        <template #research>
+            <div class="space-y-4">
+                <div v-if="vectorsB.length > 1">
+                    <FieldLabel>Badany wektor wyrazów wolnych</FieldLabel>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button
+                            v-for="(_, idx) in vectorsB"
+                            :key="idx"
+                            type="button"
+                            @click="researchVectorIdx = idx"
+                            :class="[
+                                'rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                                researchVectorIdx === idx
+                                    ? 'border-analog-orange bg-analog-orange text-white'
+                                    : 'border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange',
+                            ]"
+                        >
+                            b<sub>{{ idx + 1 }}</sub>
+                        </button>
+                    </div>
+                </div>
+
+                <LinearPerturbationResearch
+                    :matrix-a="matrixA"
+                    :vector-b="vectorsB[researchVectorIdx] ?? vectorsB[0] ?? []"
+                />
             </div>
         </template>
     </Method>

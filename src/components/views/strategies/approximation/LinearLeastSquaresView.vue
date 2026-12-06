@@ -16,6 +16,7 @@ import AddButton from "@/components/common/FormButton.vue";
 import PrimaryButton from "@/components/common/FormButton.vue";
 import FormInput from "@/components/common/FormInput.vue";
 import RowControls from "@/components/common/RowControls.vue";
+import { useDragReorder } from "@/composables/useDragReorder";
 import { useMethods } from "@/composables/useMethods";
 
 ChartJS.register(
@@ -37,6 +38,16 @@ const points = ref([
     { x: 4, y: 5.1 },
     { x: 5, y: 5.8 },
 ]);
+
+const {
+    draggedIndex,
+    dragOverIndex,
+    onDragStart,
+    onDragOver,
+    onDragLeave,
+    onDrop,
+    onDragEnd,
+} = useDragReorder(points);
 
 const result = ref<any>(null);
 
@@ -102,7 +113,21 @@ onMounted(() => {
                             <div
                                 v-for="(point, index) in points"
                                 :key="index"
-                                class="flex items-center gap-2"
+                                draggable="true"
+                                :class="[
+                                    'group flex items-center gap-2 rounded-lg transition-colors active:cursor-grabbing',
+                                    draggedIndex === index
+                                        ? 'cursor-grabbing opacity-40'
+                                        : '',
+                                    dragOverIndex === index
+                                        ? 'bg-analog-orange/10 ring-analog-orange/40 ring-1'
+                                        : '',
+                                ]"
+                                @dragstart="onDragStart(index, $event)"
+                                @dragover="onDragOver(index, $event)"
+                                @dragleave="onDragLeave(index)"
+                                @drop="onDrop(index, $event)"
+                                @dragend="onDragEnd"
                             >
                                 <FormInput
                                     type="number"
@@ -115,14 +140,7 @@ onMounted(() => {
                                     class="flex-1"
                                 />
 
-                                <RowControls
-                                    class="w-16"
-                                    :disable-up="index === 0"
-                                    :disable-down="index === points.length - 1"
-                                    @up="movePoint(index, 'up')"
-                                    @down="movePoint(index, 'down')"
-                                    @remove="removePoint(index)"
-                                />
+                                <RowControls @remove="removePoint(index)" />
                             </div>
 
                             <AddButton @click="addPoint">

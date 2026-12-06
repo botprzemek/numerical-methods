@@ -16,6 +16,9 @@ import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import LinearPerturbationResearch, {
+    type PerturbedSolverCallback,
+} from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
 import { useMethods } from "@/composables/useMethods";
 import type {
     CalculationResult,
@@ -68,6 +71,11 @@ const result = ref<CalculationResult<
 > | null>(null);
 const error = ref<string | null>(null);
 const isLoading = ref(true);
+const activeStrategy = ref<MethodStrategy<
+    Record<string, any>,
+    IterativeLinearStep,
+    IterativeLinearExtra
+> | null>(null);
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const handleSizeChange = (newSize: number) => {
@@ -116,6 +124,7 @@ const calculate = async () => {
                 >
             >();
         if (strategy) {
+            activeStrategy.value = strategy;
             const params: Record<string, any> = {
                 matrixA: serializeMatrix(),
                 vectorB: serializeVector(),
@@ -160,15 +169,46 @@ watch(
 onUnmounted(() => {
     if (debounceTimer) clearTimeout(debounceTimer);
 });
+
+const solvePerturbedForResearch: PerturbedSolverCallback = (
+    perturbedA,
+    perturbedB,
+) => {
+    const strategy = activeStrategy.value;
+    if (!strategy) return null;
+
+    const params: Record<string, any> = {
+        matrixA: perturbedA,
+        vectorB: perturbedB,
+        initialGuess: initialGuess.value,
+        tolerance: tolerance.value,
+        maxIterations: maxIterations.value,
+    };
+    if (props.isSor) {
+        params.omega = omega.value;
+    }
+
+    const res = strategy.execute(params);
+    if (isCalculationError(res)) {
+        return { error: res.error };
+    }
+
+    const lastStep = res.iterations?.[res.iterations.length - 1];
+    const solution = lastStep ? lastStep.values : (res.value as number[]);
+    return {
+        solution,
+        iterations: res.totalIterations,
+    };
+};
 </script>
 
 <template>
     <Method :loading="isLoading" :solution-title="solutionTitle">
         <template #input>
             <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     <div>
-                        <FieldLabel>Wymiar macierzy A (N x N)</FieldLabel>
+                        <FieldLabel>Wymiar macierzy A</FieldLabel>
                         <FormInput
                             type="number"
                             min="2"
@@ -308,19 +348,25 @@ onUnmounted(() => {
                     </ResultLabel>
                 </div>
 
+                <!-- Reordering notice -->
+                <div
+                    v-if="result.message"
+                    class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900"
+                >
+                    {{ result.message }}
+                </div>
+
                 <!-- Info metrics -->
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div
                         class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                     >
-                        <span
-                            class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                        >
+                        <span class="text-analog-dark/60 mb-2 block text-xs">
                             Status zbieżności
                         </span>
                         <span
                             :class="[
-                                'text-sm font-bold',
+                                'text-sm',
                                 result.converged
                                     ? 'text-emerald-700'
                                     : 'text-amber-700',
@@ -337,12 +383,10 @@ onUnmounted(() => {
                     <div
                         class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                     >
-                        <span
-                            class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                        >
+                        <span class="text-analog-dark/60 mb-2 block text-xs">
                             Liczba iteracji
                         </span>
-                        <span class="text-analog-orange-dark text-sm font-bold">
+                        <span class="text-analog-orange-dark text-sm">
                             {{ result.totalIterations }} / {{ maxIterations }}
                         </span>
                     </div>
@@ -350,14 +394,12 @@ onUnmounted(() => {
                     <div
                         class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
                     >
-                        <span
-                            class="text-analog-dark/60 block text-xs font-semibold uppercase"
-                        >
+                        <span class="text-analog-dark/60 mb-2 block text-xs">
                             Dominacja przekątniowa
                         </span>
                         <span
                             :class="[
-                                'text-sm font-bold',
+                                'text-sm',
                                 result.isDiagonallyDominant
                                     ? 'text-emerald-700'
                                     : 'text-analog-dark/70',
@@ -377,11 +419,9 @@ onUnmounted(() => {
                     v-if="result.chartData && result.chartData.data"
                     class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
                 >
-                    <div
-                        class="text-analog-gray mb-2 text-xs font-bold tracking-wider uppercase"
-                    >
+                    <span class="text-analog-dark/60 mb-2 block text-xs">
                         Zbieżność zmiennych w kolejnych iteracjach
-                    </div>
+                    </span>
                     <div class="h-64">
                         <Line
                             :data="result.chartData.data"
@@ -450,6 +490,15 @@ onUnmounted(() => {
                     </table>
                 </div>
             </div>
+        </template>
+
+        <template #research>
+            <LinearPerturbationResearch
+                :matrix-a="matrixA"
+                :vector-b="vectorB"
+                :solve-perturbed="solvePerturbedForResearch"
+                :method-label="activeStrategy?.name"
+            />
         </template>
     </Method>
 </template>

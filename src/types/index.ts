@@ -143,6 +143,8 @@ export type IterativeLinearExtra = {
     totalIterations: number;
     isDiagonallyDominant: boolean;
     omega?: number;
+    rowsReordered?: boolean;
+    rowOrder?: number[];
     message?: string;
 };
 

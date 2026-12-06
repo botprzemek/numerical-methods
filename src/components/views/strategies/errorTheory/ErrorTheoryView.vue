@@ -17,6 +17,7 @@ import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
 import RowControls from "@/components/common/RowControls.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import { useDragReorder } from "@/composables/useDragReorder";
 import { useMethods } from "@/composables/useMethods";
 import type { ErrorTheoryStrategy } from "@/core/strategies/errorTheory/ErrorTheory";
 import {
@@ -42,6 +43,16 @@ const points = ref([
     { exact: 50, approx: 50.5 },
     { exact: 100, approx: 99.1 },
 ]);
+
+const {
+    draggedIndex,
+    dragOverIndex,
+    onDragStart,
+    onDragOver,
+    onDragLeave,
+    onDrop,
+    onDragEnd,
+} = useDragReorder(points);
 
 const result = ref<CalculationResult<AbsRelErrorIteration> | null>(null);
 const error = ref<string | null>(null);
@@ -139,7 +150,21 @@ onUnmounted(() => {
                     <div
                         v-for="(point, index) in points"
                         :key="index"
-                        class="flex items-center gap-2"
+                        draggable="true"
+                        :class="[
+                            'group flex items-center gap-2 rounded-lg transition-colors active:cursor-grabbing',
+                            draggedIndex === index
+                                ? 'cursor-grabbing opacity-40'
+                                : '',
+                            dragOverIndex === index
+                                ? 'bg-analog-orange/10 ring-analog-orange/40 ring-1'
+                                : '',
+                        ]"
+                        @dragstart="onDragStart(index, $event)"
+                        @dragover="onDragOver(index, $event)"
+                        @dragleave="onDragLeave(index)"
+                        @drop="onDrop(index, $event)"
+                        @dragend="onDragEnd"
                     >
                         <FormInput
                             type="number"
@@ -152,14 +177,7 @@ onUnmounted(() => {
                             class="flex-1"
                         />
 
-                        <RowControls
-                            class="w-16"
-                            :disable-up="index === 0"
-                            :disable-down="index === points.length - 1"
-                            @up="movePoint(index, 'up')"
-                            @down="movePoint(index, 'down')"
-                            @remove="removePoint(index)"
-                        />
+                        <RowControls @remove="removePoint(index)" />
                     </div>
 
                     <FormButton @click="addPoint"> Dodaj punkt </FormButton>

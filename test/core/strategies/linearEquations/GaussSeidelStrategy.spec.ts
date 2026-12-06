@@ -85,9 +85,9 @@ describe("GaussSeidelStrategy", () => {
             });
         });
 
-        it("should return error when diagonal element is zero", () => {
+        it("should return error when diagonal zeros cannot be eliminated by row reordering", () => {
             const result = strategy.execute({
-                matrixA: "0, 2\n2, 4",
+                matrixA: "0, 2\n0, 4",
                 vectorB: "3, 6",
             });
 
@@ -173,6 +173,23 @@ describe("GaussSeidelStrategy", () => {
             const val = result.value as number[];
             expect(val[0]).to.be.closeTo(2.1818, 1e-3);
             expect(val[1]).to.be.closeTo(1.9545, 1e-3);
+        });
+
+        it("should reorder equations when a zero appears on the diagonal and preserve the solution", () => {
+            const result = solve({
+                matrixA: [
+                    [0, 2],
+                    [2, 4],
+                ],
+                vectorB: [3, 6],
+                tolerance: 0.0001,
+            });
+
+            expect(result.value).to.deep.equal([0, 1.5]);
+            expect(result.converged).to.equal(true);
+            expect(result.rowsReordered).to.equal(true);
+            expect(result.rowOrder).to.deep.equal([2, 1]);
+            expect(result.message).to.be.a("string").and.include("2, 1");
         });
     });
 });
