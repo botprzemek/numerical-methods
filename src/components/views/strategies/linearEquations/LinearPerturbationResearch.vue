@@ -569,11 +569,10 @@ const runDeltaAction = (action: () => void) => {
 
             <!-- Formula & note -->
             <div
-                class="border-analog-gray-light bg-analog-paper-light rounded-lg border px-3.5 py-2.5 text-xs"
+                class="border-analog-gray-light bg-analog-paper-light flex flex-col gap-3 rounded-lg border px-3.5 py-2.5"
             >
-                <span>Wzór teoretyczny: </span>
-                <div class="text-analog-dark font-medium">
-                    <br />
+                <span class="text-analog-gray text-xs">Wzór teoretyczny: </span>
+                <div class="text-analog-dark text-sm font-medium">
                     <span v-if="analysisState.data.normDeltaA === 0">
                         ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub>{{
                             normLabel
