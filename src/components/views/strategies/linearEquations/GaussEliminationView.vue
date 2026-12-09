@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
+import { ref } from "vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormInput from "@/components/common/FormInput.vue";
+import MatrixEditor from "@/components/common/MatrixEditor.vue";
 import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
 import LinearPerturbationResearch from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
-import { useMethods } from "@/composables/useMethods";
+import { useMethodCalculation } from "@/composables/useMethodCalculation";
+import { resizeSquareMatrix, resizeVector } from "@/core/MatrixUtils";
 import type { GaussEliminationStrategy } from "@/core/strategies/linearEquations/GaussElimination";
-import {
-    isCalculationError,
-    type CalculationResult,
-    type GaussEliminationStep,
-} from "@/types";
-
-const { getActive } = useMethods();
 
 const matrixSize = ref(3);
 const matrixA = ref<number[][]>([
@@ -24,84 +19,27 @@ const matrixA = ref<number[][]>([
 ]);
 const vectorB = ref<number[]>([8, -11, -3]);
 
-const result = ref<CalculationResult<GaussEliminationStep> | null>(null);
-const error = ref<string | null>(null);
-const isLoading = ref(true);
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+const { result, error, isLoading } =
+    useMethodCalculation<GaussEliminationStrategy>(
+        () => ({
+            matrixA: matrixA.value,
+            vectorB: vectorB.value,
+        }),
+        [matrixA, vectorB],
+    );
 
 const handleSizeChange = (newSize: number) => {
     const size = Math.max(2, Math.min(6, newSize));
     matrixSize.value = size;
-
-    const newA: number[][] = [];
-    const newB: number[] = [];
-
-    for (let i = 0; i < size; i++) {
-        const row: number[] = [];
-        for (let j = 0; j < size; j++) {
-            row.push(matrixA.value[i]?.[j] ?? (i === j ? 1 : 0));
-        }
-        newA.push(row);
-        newB.push(vectorB.value[i] ?? 0);
-    }
-
-    matrixA.value = newA;
-    vectorB.value = newB;
+    matrixA.value = resizeSquareMatrix(matrixA.value, size, 1);
+    vectorB.value = resizeVector(vectorB.value, size);
 };
-
-const serializeMatrix = (): string => {
-    return matrixA.value.map((row) => row.join(", ")).join("\n");
-};
-
-const serializeVector = (): string => {
-    return vectorB.value.join(", ");
-};
-
-const calculate = async () => {
-    try {
-        const strategy = await getActive<GaussEliminationStrategy>();
-        if (strategy) {
-            const res = strategy.execute({
-                matrixA: serializeMatrix(),
-                vectorB: serializeVector(),
-            });
-            if (isCalculationError(res)) {
-                error.value = res.error;
-                result.value = null;
-            } else {
-                error.value = null;
-                result.value = res;
-            }
-            await nextTick();
-        }
-    } finally {
-        isLoading.value = false;
-    }
-};
-
-onMounted(() => {
-    calculate();
-});
-
-watch(
-    [matrixA, vectorB],
-    () => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            calculate();
-        }, 300);
-    },
-    { deep: true },
-);
-
-onUnmounted(() => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-});
 </script>
 
 <template>
     <Method
         :loading="isLoading"
+        :error="error"
         solution-title="Rozwiązanie i kroki eliminacji"
     >
         <template #input>
@@ -120,38 +58,7 @@ onUnmounted(() => {
 
                 <div>
                     <FieldLabel>Macierz rozszerzona [A | b]</FieldLabel>
-                    <div class="overflow-x-auto py-1">
-                        <div class="inline-block space-y-2">
-                            <div
-                                v-for="(row, rIdx) in matrixA"
-                                :key="rIdx"
-                                class="flex items-center gap-2"
-                            >
-                                <span class="text-analog-gray-light select-none"
-                                    >[</span
-                                >
-                                <FormInput
-                                    v-for="(_, cIdx) in row"
-                                    :key="cIdx"
-                                    type="number"
-                                    v-model="matrixA[rIdx]![cIdx]"
-                                    class="w-16 text-center"
-                                />
-                                <span
-                                    class="text-analog-orange px-1 font-bold select-none"
-                                    >|</span
-                                >
-                                <FormInput
-                                    type="number"
-                                    v-model="vectorB[rIdx]"
-                                    class="text-analog-orange-dark w-16 text-center font-semibold"
-                                />
-                                <span class="text-analog-gray-light select-none"
-                                    >]</span
-                                >
-                            </div>
-                        </div>
-                    </div>
+                    <MatrixEditor :matrix-a="matrixA" :vector-b="vectorB" />
                 </div>
             </div>
         </template>
@@ -161,9 +68,6 @@ onUnmounted(() => {
                 <SkeletonLoader type="table" :rows="3" />
             </div>
 
-            <div v-else-if="error" class="text-sm font-medium text-rose-600">
-                {{ error }}
-            </div>
             <div v-else-if="result" class="space-y-4">
                 <div
                     class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
@@ -230,7 +134,7 @@ onUnmounted(() => {
                                     class="text-analog-dark flex items-center gap-3"
                                 >
                                     <span
-                                        class="text-analog-orange-dark w-10 font-bold"
+                                        class="text-analog-orange-dark font-bold"
                                         >x<sub>{{ idx + 1 }}</sub></span
                                     >
                                     <span>=</span>

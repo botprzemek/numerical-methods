@@ -19,7 +19,7 @@ defineEmits<{
             v-if="sidebarCollapsed"
             type="button"
             title="Pokaż nawigację"
-            class="text-analog-dark/60 hover:text-analog-orange hover:bg-analog-dark/5 absolute left-0 -translate-x-2 rounded-md p-1 opacity-0 transition-all duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100"
+            class="text-analog-gray hover:text-analog-orange hover:bg-analog-gray absolute left-0 -translate-x-2 rounded-md p-1 opacity-0 transition-all duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100"
         >
             <svg
                 xmlns="http://www.w3.org/2000/svg"

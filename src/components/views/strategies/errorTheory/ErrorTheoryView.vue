@@ -17,6 +17,9 @@ import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
 import RowControls from "@/components/common/RowControls.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import Table from "@/components/common/Table.vue";
+import TableHeader from "@/components/common/TableHeader.vue";
+import TableRow from "@/components/common/TableRow.vue";
 import { useDragReorder } from "@/composables/useDragReorder";
 import { useMethods } from "@/composables/useMethods";
 import type { ErrorTheoryStrategy } from "@/core/strategies/errorTheory/ErrorTheory";
@@ -133,54 +136,71 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Method :loading="isLoading">
+    <Method
+        :loading="isLoading"
+        solution-title="Wyniki obliczeń błędów"
+    >
         <template #input>
             <div>
                 <FieldLabel>Wartości punktów pomiarowych</FieldLabel>
 
                 <div class="space-y-2">
                     <div
-                        class="text-analog-dark/60 flex gap-2 text-xs font-semibold"
+                        class="text-analog-gray flex gap-2 text-xs font-semibold"
                     >
-                        <span class="flex-1">Dokładna</span>
-                        <span class="flex-1">Przybliżona</span>
-                        <span class="w-16"></span>
+                        <span class="min-w-0 flex-1">Dokładna</span>
+                        <span class="min-w-0 flex-1">Przybliżona</span>
+                        <span class="w-16 shrink-0"></span>
                     </div>
 
-                    <div
-                        v-for="(point, index) in points"
-                        :key="index"
-                        draggable="true"
-                        :class="[
-                            'group flex items-center gap-2 rounded-lg transition-colors active:cursor-grabbing',
-                            draggedIndex === index
-                                ? 'cursor-grabbing opacity-40'
-                                : '',
-                            dragOverIndex === index
-                                ? 'bg-analog-orange/10 ring-analog-orange/40 ring-1'
-                                : '',
-                        ]"
-                        @dragstart="onDragStart(index, $event)"
-                        @dragover="onDragOver(index, $event)"
-                        @dragleave="onDragLeave(index)"
-                        @drop="onDrop(index, $event)"
-                        @dragend="onDragEnd"
+                    <TransitionGroup
+                        tag="div"
+                        class="relative space-y-2"
+                        enter-active-class="transition-all duration-200 ease-out"
+                        enter-from-class="opacity-0 -translate-y-2"
+                        enter-to-class="opacity-100 translate-y-0"
+                        leave-active-class="transition-all duration-150 ease-in absolute w-full"
+                        leave-from-class="opacity-100 translate-y-0"
+                        leave-to-class="opacity-0 -translate-y-2"
+                        move-class="transition-transform duration-200 ease-out"
                     >
-                        <FormInput
-                            type="number"
-                            v-model="point.exact"
-                            class="flex-1"
-                        />
-                        <FormInput
-                            type="number"
-                            v-model="point.approx"
-                            class="flex-1"
-                        />
+                        <div
+                            v-for="(point, index) in points"
+                            :key="index"
+                            draggable="true"
+                            :class="[
+                                'group flex items-center gap-2 rounded-lg transition-colors active:cursor-grabbing',
+                                draggedIndex === index
+                                    ? 'cursor-grabbing opacity-40'
+                                    : '',
+                                dragOverIndex === index
+                                    ? 'bg-analog-orange/10 ring-analog-orange/40 ring-1'
+                                    : '',
+                            ]"
+                            @dragstart="onDragStart(index, $event)"
+                            @dragover="onDragOver(index, $event)"
+                            @dragleave="onDragLeave(index)"
+                            @drop="onDrop(index, $event)"
+                            @dragend="onDragEnd"
+                        >
+                            <FormInput
+                                type="number"
+                                v-model="point.exact"
+                                class="min-w-0 flex-1"
+                            />
+                            <FormInput
+                                type="number"
+                                v-model="point.approx"
+                                class="min-w-0 flex-1"
+                            />
 
-                        <RowControls @remove="removePoint(index)" />
-                    </div>
+                            <RowControls @remove="removePoint(index)" />
+                        </div>
 
-                    <FormButton @click="addPoint"> Dodaj punkt </FormButton>
+                        <FormButton key="add-point-btn" @click="addPoint">
+                            Dodaj punkt
+                        </FormButton>
+                    </TransitionGroup>
                 </div>
             </div>
         </template>
@@ -197,7 +217,7 @@ onUnmounted(() => {
             <template v-else-if="result">
                 <div
                     v-if="result.chartData && result.chartData.data"
-                    class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
                 >
                     <div class="h-64">
                         <Line
@@ -207,79 +227,41 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <div
-                    v-if="result.iterations && result.iterations.length"
-                    class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border"
-                >
-                    <table
-                        class="min-w-full text-left text-xs whitespace-nowrap"
-                    >
-                        <thead
-                            class="border-analog-gray-light bg-analog-bg text-analog-dark border-b"
+                <Table v-if="result.iterations && result.iterations.length">
+                    <template #header>
+                        <TableHeader>N</TableHeader>
+                        <TableHeader>Dokładna</TableHeader>
+                        <TableHeader>Przybliżona</TableHeader>
+                        <TableHeader>BB</TableHeader>
+                        <TableHeader>BW</TableHeader>
+                        <TableHeader>BP (%)</TableHeader>
+                    </template>
+
+                    <TableRow v-for="row in result.iterations" :key="row.step">
+                        <td class="text-analog-dark px-4 py-2.5">
+                            {{ row.step }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.x }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.approx }}
+                        </td>
+                        <td
+                            class="text-analog-orange-dark px-4 py-2.5 font-medium"
                         >
-                            <tr>
-                                <th class="px-4 py-3 font-semibold">N</th>
-                                <th class="px-4 py-3 font-semibold">
-                                    Dokładna
-                                </th>
-                                <th class="px-4 py-3 font-semibold">
-                                    Przybliżona
-                                </th>
-                                <th
-                                    class="text-analog-orange-dark px-4 py-3 font-semibold"
-                                >
-                                    BB
-                                </th>
-                                <th
-                                    class="text-analog-dark px-4 py-3 font-semibold"
-                                >
-                                    BW
-                                </th>
-                                <th
-                                    class="text-analog-orange px-4 py-3 font-semibold"
-                                >
-                                    BP (%)
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody
-                            class="divide-analog-dark/15 bg-analog-paper-light divide-y"
+                            {{ row.bb }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5 font-medium">
+                            {{ row.bw }}
+                        </td>
+                        <td
+                            class="text-analog-orange-dark px-4 py-2.5 font-bold"
                         >
-                            <tr
-                                v-for="row in result.iterations"
-                                :key="row.step"
-                                class="hover:bg-analog-olive/10 transition-colors"
-                            >
-                                <td
-                                    class="text-analog-gray-light px-4 py-2.5 font-bold"
-                                >
-                                    {{ row.step }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.x }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.approx }}
-                                </td>
-                                <td
-                                    class="text-analog-orange-dark px-4 py-2.5 font-medium"
-                                >
-                                    {{ row.bb }}
-                                </td>
-                                <td
-                                    class="text-analog-dark px-4 py-2.5 font-medium"
-                                >
-                                    {{ row.bw }}
-                                </td>
-                                <td
-                                    class="text-analog-orange px-4 py-2.5 font-bold"
-                                >
-                                    {{ row.bp }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                            {{ row.bp }}
+                        </td>
+                    </TableRow>
+                </Table>
             </template>
         </template>
     </Method>

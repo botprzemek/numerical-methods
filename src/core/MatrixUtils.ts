@@ -50,6 +50,23 @@ export function parseVectors(input: unknown): number[][] {
 export const hasNonFinite = (values: number[]): boolean =>
     values.some((v) => !Number.isFinite(v));
 
+export function resizeSquareMatrix(
+    matrix: number[][],
+    size: number,
+    diagDefault = 1,
+): number[][] {
+    return Array.from({ length: size }, (_, i) =>
+        Array.from(
+            { length: size },
+            (_, j) => matrix[i]?.[j] ?? (i === j ? diagDefault : 0),
+        ),
+    );
+}
+
+export function resizeVector(vector: number[], size: number, fill = 0): number[] {
+    return Array.from({ length: size }, (_, i) => vector[i] ?? fill);
+}
+
 export function isStrictlyDiagonallyDominant(matrix: number[][]): boolean {
     const n = matrix.length;
     if (n === 0) return false;

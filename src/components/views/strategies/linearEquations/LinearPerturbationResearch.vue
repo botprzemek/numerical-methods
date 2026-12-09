@@ -1,33 +1,21 @@
 <script setup lang="ts">
-import {
-    BarElement,
-    CategoryScale,
-    Chart as ChartJS,
-    Legend,
-    LinearScale,
-    Title,
-    Tooltip,
-    type ChartData,
-    type ChartOptions,
-} from "chart.js";
+import type { ChartData, ChartOptions } from "chart.js";
 import { computed, ref, watch } from "vue";
-import { Bar } from "vue-chartjs";
+import Chart from "@/components/common/Chart.vue";
+import ErrorCard from "@/components/common/ErrorCard.vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormInput from "@/components/common/FormInput.vue";
+import FormSelect from "@/components/common/FormSelect.vue";
+import MatrixEditor from "@/components/common/MatrixEditor.vue";
+import MetricCard from "@/components/common/MetricCard.vue";
+import Table from "@/components/common/Table.vue";
+import TableHeader from "@/components/common/TableHeader.vue";
+import TableRow from "@/components/common/TableRow.vue";
 import {
     analyzePerturbation,
     type MatrixNormType,
     type PerturbationAnalysisResult,
 } from "@/core/PerturbationAnalysis";
-
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    BarElement,
-    Title,
-    Tooltip,
-    Legend,
-);
 
 export type PerturbationMode = "vectorB" | "matrixA" | "both";
 
@@ -276,30 +264,30 @@ const runDeltaAction = (action: () => void) => {
 </script>
 
 <template>
-    <div class="space-y-5">
+    <div class="space-y-4">
         <!-- Controls header -->
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
                 <FieldLabel>Zaburzane dane</FieldLabel>
-                <select
+                <FormSelect
                     v-model="mode"
-                    class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange hover:border-analog-gray w-full rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:outline-none"
-                >
-                    <option value="vectorB">Wektor b (Δb)</option>
-                    <option value="matrixA">Macierz A (ΔA)</option>
-                    <option value="both">Oba (ΔA i Δb)</option>
-                </select>
+                    :options="[
+                        { value: 'vectorB', label: 'Wektor b (Δb)' },
+                        { value: 'matrixA', label: 'Macierz A (ΔA)' },
+                        { value: 'both', label: 'Oba (ΔA i Δb)' },
+                    ]"
+                />
             </div>
 
             <div>
                 <FieldLabel>Norma wektorowa / macierzowa</FieldLabel>
-                <select
+                <FormSelect
                     v-model="normType"
-                    class="border-analog-dark/30 bg-analog-paper-light text-analog-dark focus:border-analog-orange hover:border-analog-gray w-full rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:outline-none"
-                >
-                    <option value="inf">||·||∞ (maksimum)</option>
-                    <option value="1">||·||₁ (kolumnowa)</option>
-                </select>
+                    :options="[
+                        { value: 'inf', label: '||·||∞ (maksimum)' },
+                        { value: '1', label: '||·||₁ (kolumnowa)' },
+                    ]"
+                />
             </div>
 
             <div>
@@ -307,7 +295,7 @@ const runDeltaAction = (action: () => void) => {
                 <div class="flex items-center gap-2">
                     <FormInput
                         type="number"
-                        step="any"
+                        step="0.01"
                         v-model="deltaMagnitude"
                         class="w-24 text-center"
                     />
@@ -315,7 +303,7 @@ const runDeltaAction = (action: () => void) => {
                         <button
                             type="button"
                             @click="isDeltaMenuOpen = !isDeltaMenuOpen"
-                            class="border-analog-dark/30 bg-analog-paper-light text-analog-dark hover:border-analog-orange flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors"
+                            class="border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors"
                         >
                             <span>Zastosuj</span>
                             <svg
@@ -385,7 +373,7 @@ const runDeltaAction = (action: () => void) => {
                     >
                         <FormInput
                             type="number"
-                            step="any"
+                            step="0.01"
                             v-model="deltaB[idx]"
                             class="text-analog-orange-dark w-20 text-center"
                         />
@@ -397,172 +385,161 @@ const runDeltaAction = (action: () => void) => {
                 </div>
 
                 <!-- ΔA or [ΔA | Δb] -->
-                <div v-else class="inline-block space-y-2">
-                    <div
-                        v-for="(row, rIdx) in deltaA"
-                        :key="rIdx"
-                        class="flex items-center gap-2"
-                    >
-                        <span class="text-analog-gray-light select-none"
-                            >[</span
-                        >
-                        <FormInput
-                            v-for="(_, cIdx) in row"
-                            :key="cIdx"
-                            type="number"
-                            step="any"
-                            v-model="deltaA[rIdx]![cIdx]"
-                            class="w-20 text-center"
-                        />
-                        <template v-if="mode === 'both'">
-                            <span
-                                class="text-analog-orange px-1 font-bold select-none"
-                                >|</span
-                            >
-                            <FormInput
-                                type="number"
-                                step="any"
-                                v-model="deltaB[rIdx]"
-                                class="text-analog-orange-dark w-20 text-center font-semibold"
-                            />
-                        </template>
-                        <span class="text-analog-gray-light select-none"
-                            >]</span
-                        >
-                    </div>
-                </div>
+                <MatrixEditor
+                    v-else
+                    :matrix-a="deltaA"
+                    :vector-b="mode === 'both' ? deltaB : undefined"
+                    step="0.01"
+                    cell-class="w-24 text-center"
+                />
             </div>
         </div>
 
         <!-- Error state -->
-        <div
-            v-if="!analysisState.ok"
-            class="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-700"
-        >
-            {{ analysisState.error }}
-        </div>
+        <ErrorCard v-if="!analysisState.ok" :message="analysisState.error" />
 
         <!-- Analysis Results -->
         <div v-else class="space-y-4">
             <!-- Summary metrics cards -->
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div
-                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
+                    class="border-analog-gray-light bg-analog-paper-light flex flex-col justify-between rounded-lg border p-3"
                 >
-                    <span class="text-analog-dark/60 mb-2 block text-xs">
+                    <span class="text-analog-gray mb-2 block text-xs">
                         Uwarunkowanie κ<sub>{{ normLabel }}</sub
                         >(A)
                     </span>
-                    <span
-                        class="text-analog-dark mt-0.5 block text-base font-bold"
-                    >
-                        {{ formatNum(analysisState.data.condA, 4) }}
-                    </span>
-                    <span
-                        :class="[
-                            'block text-xs font-semibold',
-                            conditioningColorClass,
-                        ]"
-                    >
-                        {{ conditioningLabel }}
-                    </span>
-                    <span class="text-analog-gray mt-0.5 block text-[11px]">
-                        ||A||={{ formatNum(analysisState.data.normA, 3) }},
-                        ||A<sup>-1</sup>||={{
-                            formatNum(analysisState.data.normAInv, 3)
-                        }}
+                    <span>
+                        <span
+                            :class="[
+                                'text-analog-dark mt-0.5 block text-base font-bold',
+                                conditioningColorClass,
+                            ]"
+                        >
+                            {{ formatNum(analysisState.data.condA, 4) }}
+                        </span>
+                        <span
+                            :class="[
+                                'block text-xs font-semibold',
+                                conditioningColorClass,
+                            ]"
+                        >
+                            {{ conditioningLabel }}
+                        </span>
+                        <span class="text-analog-gray mt-0.5 block text-[11px]">
+                            ||A||={{ formatNum(analysisState.data.normA, 3) }},
+                            ||A<sup>-1</sup>||={{
+                                formatNum(analysisState.data.normAInv, 3)
+                            }}
+                        </span>
                     </span>
                 </div>
 
                 <div
-                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
+                    class="border-analog-gray-light bg-analog-paper-light flex flex-col justify-between rounded-lg border p-3"
                 >
-                    <span class="text-analog-dark/60 mb-2 block text-xs">
+                    <span class="text-analog-gray mb-2 block text-xs">
                         Zaburzenie względne wejścia
                     </span>
-                    <span
-                        class="mt-0.5 block text-base font-bold text-blue-700"
-                    >
-                        {{
-                            formatPercent(
-                                analysisState.data.relDeltaA +
-                                    analysisState.data.relDeltaB,
-                            )
-                        }}
-                    </span>
-                    <span class="text-analog-gray mt-0.5 block text-[11px]">
-                        <template v-if="mode !== 'matrixA'">
-                            ||Δb||/||b|| =
-                            {{ formatNum(analysisState.data.relDeltaB, 6) }}
-                        </template>
-                        <template v-if="mode === 'both'"> · </template>
-                        <template v-if="mode !== 'vectorB'">
-                            ||ΔA||/||A|| =
-                            {{ formatNum(analysisState.data.relDeltaA, 6) }}
-                        </template>
-                    </span>
-                </div>
-
-                <div
-                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
-                >
-                    <span class="text-analog-dark/60 mb-2 block text-xs">
-                        Rzeczywisty błąd ||Δx||/||x||
-                    </span>
-                    <span
-                        class="text-analog-orange-dark mt-0.5 block text-base font-bold"
-                    >
-                        {{ formatPercent(analysisState.data.relError) }}
-                    </span>
-                    <span class="text-analog-gray mt-0.5 block text-[11px]">
-                        Wartość: {{ formatNum(analysisState.data.relError, 6) }}
-                        · ||Δx|| =
-                        {{ formatNum(analysisState.data.absError, 6) }}
-                    </span>
-                </div>
-
-                <div
-                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
-                >
-                    <span class="text-analog-dark/60 mb-2 block text-xs">
-                        Oszacowanie teoretyczne
-                    </span>
-                    <span
-                        class="mt-0.5 block text-base font-bold text-emerald-700"
-                    >
-                        {{ formatPercent(analysisState.data.theoreticalBound) }}
-                    </span>
-                    <span
-                        v-if="
-                            analysisState.data.withinTheoreticalBound === true
-                        "
-                        class="block text-xs font-semibold text-emerald-700"
-                    >
-                        Zgodne z teorią
-                        <template
-                            v-if="analysisState.data.boundUtilization !== null"
+                    <span>
+                        <span
+                            class="mt-0.5 block text-base font-bold text-blue-700"
                         >
-                            ({{
+                            {{
                                 formatPercent(
-                                    analysisState.data.boundUtilization,
+                                    analysisState.data.relDeltaA +
+                                        analysisState.data.relDeltaB,
                                 )
                             }}
-                            limitu)
-                        </template>
+                        </span>
+                        <span class="text-analog-gray mt-0.5 block text-[11px]">
+                            <template v-if="mode !== 'matrixA'">
+                                ||Δb||/||b|| =
+                                {{ formatNum(analysisState.data.relDeltaB, 6) }}
+                            </template>
+                            <template v-if="mode === 'both'"> · </template>
+                            <template v-if="mode !== 'vectorB'">
+                                ||ΔA||/||A|| =
+                                {{ formatNum(analysisState.data.relDeltaA, 6) }}
+                            </template>
+                        </span>
                     </span>
-                    <span
-                        v-else-if="
-                            analysisState.data.withinTheoreticalBound === false
-                        "
-                        class="block text-xs font-semibold text-amber-700"
-                    >
-                        Przekracza limit (wpływ dokładności metody iteracyjnej)
+                </div>
+
+                <div
+                    class="border-analog-gray-light bg-analog-paper-light flex flex-col justify-between rounded-lg border p-3"
+                >
+                    <span class="text-analog-gray mb-2 block text-xs">
+                        Rzeczywisty błąd ||Δx||/||x||
                     </span>
-                    <span
-                        v-else
-                        class="text-analog-gray block text-xs font-medium"
-                    >
-                        Brak oszacowania
+                    <span>
+                        <span
+                            class="text-analog-orange-dark mt-0.5 block text-base font-bold"
+                        >
+                            {{ formatPercent(analysisState.data.relError) }}
+                        </span>
+                        <span class="text-analog-gray mt-0.5 block text-[11px]">
+                            Wartość:
+                            {{ formatNum(analysisState.data.relError, 6) }}
+                            · ||Δx|| =
+                            {{ formatNum(analysisState.data.absError, 6) }}
+                        </span>
+                    </span>
+                </div>
+
+                <div
+                    class="border-analog-gray-light bg-analog-paper-light flex flex-col justify-between rounded-lg border p-3"
+                >
+                    <span class="text-analog-gray mb-2 block text-xs">
+                        Oszacowanie teoretyczne
+                    </span>
+                    <span>
+                        <span
+                            class="mt-0.5 block text-base font-bold text-emerald-700"
+                        >
+                            {{
+                                formatPercent(
+                                    analysisState.data.theoreticalBound,
+                                )
+                            }}
+                        </span>
+                        <span
+                            v-if="
+                                analysisState.data.withinTheoreticalBound ===
+                                true
+                            "
+                            class="block text-xs font-semibold text-emerald-700"
+                        >
+                            Zgodne z teorią
+                            <template
+                                v-if="
+                                    analysisState.data.boundUtilization !== null
+                                "
+                            >
+                                ({{
+                                    formatPercent(
+                                        analysisState.data.boundUtilization,
+                                    )
+                                }}
+                                limitu)
+                            </template>
+                        </span>
+                        <span
+                            v-else-if="
+                                analysisState.data.withinTheoreticalBound ===
+                                false
+                            "
+                            class="block text-xs font-semibold text-amber-700"
+                        >
+                            Przekracza limit (wpływ dokładności metody
+                            iteracyjnej)
+                        </span>
+                        <span
+                            v-else
+                            class="text-analog-gray block text-xs font-medium"
+                        >
+                            Brak oszacowania
+                        </span>
                     </span>
                 </div>
             </div>
@@ -617,70 +594,48 @@ const runDeltaAction = (action: () => void) => {
             </div>
 
             <!-- Bar chart comparing input perturbation, actual error, and theoretical bound -->
-            <div
+            <Chart
                 v-if="chartData"
-                class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
-            >
-                <div class="text-analog-gray mb-2 text-xs">
-                    Porównanie: zaburzenie wejścia vs. błąd rzeczywisty vs.
-                    oszacowanie teoretyczne
-                </div>
-                <div class="h-52">
-                    <Bar :data="chartData" :options="chartOptions" />
-                </div>
-            </div>
+                type="bar"
+                height-class="h-52"
+                title="Porównanie: zaburzenie wejścia vs. błąd rzeczywisty vs. oszacowanie teoretyczne"
+                :data="chartData"
+                :options="chartOptions"
+            />
 
             <!-- Per-component error comparison table -->
-            <div
-                class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border"
-            >
-                <table class="min-w-full text-left text-xs whitespace-nowrap">
-                    <thead
-                        class="border-analog-gray-light bg-analog-paper border-b"
-                    >
-                        <tr>
-                            <th class="px-4 py-2.5 font-semibold">Zmienna</th>
-                            <th class="px-4 py-2.5 font-semibold">
-                                Bazowe x<sub>i</sub>
-                            </th>
-                            <th class="px-4 py-2.5 font-semibold">
-                                Zaburzone x̃<sub>i</sub>
-                            </th>
-                            <th class="px-4 py-2.5 font-semibold">
-                                Błąd bezwzględny |x̃<sub>i</sub> − x<sub>i</sub>|
-                            </th>
-                            <th class="px-4 py-2.5 font-semibold">
-                                Błąd względny
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-analog-gray-light divide-y">
-                        <tr
-                            v-for="comp in analysisState.data.components"
-                            :key="comp.index"
-                            class="hover:bg-analog-paper/50 transition-colors"
-                        >
-                            <td
-                                class="text-analog-orange-dark px-4 py-2 font-bold"
-                            >
-                                x<sub>{{ comp.index }}</sub>
-                            </td>
-                            <td class="text-analog-dark px-4 py-2 font-medium">
-                                {{ formatNum(comp.xBase, 6) }}
-                            </td>
-                            <td class="text-analog-dark px-4 py-2 font-medium">
-                                {{ formatNum(comp.xPerturbed, 6) }}
-                            </td>
-                            <td class="text-analog-dark px-4 py-2">
-                                {{ formatNum(comp.absError, 6) }}
-                            </td>
-                            <td class="text-analog-gray px-4 py-2">
-                                {{ formatPercent(comp.relError) }}
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <Table>
+                <template #header>
+                    <TableHeader>Zmienna</TableHeader>
+                    <TableHeader>Bazowe x<sub>i</sub></TableHeader>
+                    <TableHeader>Zaburzone x̃<sub>i</sub></TableHeader>
+                    <TableHeader>
+                        Błąd bezwzględny |x̃<sub>i</sub> − x<sub>i</sub>|
+                    </TableHeader>
+                    <TableHeader>Błąd względny</TableHeader>
+                </template>
+
+                <TableRow
+                    v-for="comp in analysisState.data.components"
+                    :key="comp.index"
+                >
+                    <td class="text-analog-dark px-4 py-2">
+                        x<sub>{{ comp.index }}</sub>
+                    </td>
+                    <td class="text-analog-gray px-4 py-2 font-medium">
+                        {{ formatNum(comp.xBase, 6) }}
+                    </td>
+                    <td class="text-analog-gray px-4 py-2 font-medium">
+                        {{ formatNum(comp.xPerturbed, 6) }}
+                    </td>
+                    <td class="text-analog-gray px-4 py-2">
+                        {{ formatNum(comp.absError, 6) }}
+                    </td>
+                    <td class="text-analog-gray px-4 py-2">
+                        {{ formatPercent(comp.relError) }}
+                    </td>
+                </TableRow>
+            </Table>
         </div>
     </div>
 </template>

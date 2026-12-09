@@ -16,7 +16,7 @@ defineEmits<{
         <div
             v-if="movable"
             title="Przeciągnij, aby zmienić kolejność"
-            class="text-analog-dark/40 hover:text-analog-orange cursor-grab duration-150 active:cursor-grabbing"
+            class="text-analog-gray hover:text-analog-dark cursor-grab duration-150 active:cursor-grabbing"
         >
             <svg
                 class="h-4 w-4"
@@ -35,7 +35,7 @@ defineEmits<{
         <button
             type="button"
             title="Usuń"
-            class="text-analog-dark/40 hover:text-analog-orange-dark ml-1 transition duration-150 hover:scale-110"
+            class="text-analog-gray hover:text-analog-dark transition duration-150"
             @click="$emit('remove')"
         >
             <svg

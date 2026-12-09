@@ -58,7 +58,7 @@ onMounted(() => {
     <div class="bg-analog-bg w-full flex-1 overflow-y-auto p-4">
         <div class="flex w-full flex-col space-y-4">
             <div
-                class="border-analog-dark/20 bg-analog-paper rounded-xl border p-4"
+                class="border-analog-gray bg-analog-paper rounded-xl border p-4"
             >
                 <h3 class="text-analog-dark mb-4 text-sm font-bold uppercase">
                     Dane wejściowe
@@ -121,7 +121,7 @@ onMounted(() => {
 
             <div
                 v-if="result"
-                class="border-analog-dark/20 bg-analog-paper space-y-4 rounded-xl border p-4"
+                class="border-analog-gray bg-analog-paper space-y-4 rounded-xl border p-4"
             >
                 <h3 class="text-analog-dark text-sm font-bold uppercase">
                     Wyniki i Wizualizacja
@@ -137,10 +137,10 @@ onMounted(() => {
                 <template v-else>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                            class="border-analog-gray bg-analog-paper-light rounded-lg border p-4"
                         >
                             <span
-                                class="text-analog-dark/60 block text-xs font-semibold uppercase"
+                                class="text-analog-gray block text-xs font-semibold uppercase"
                                 >Znaleziony pierwiastek x*</span
                             >
                             <span
@@ -149,10 +149,10 @@ onMounted(() => {
                             >
                         </div>
                         <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                            class="border-analog-gray bg-analog-paper-light rounded-lg border p-4"
                         >
                             <span
-                                class="text-analog-dark/60 block text-xs font-semibold uppercase"
+                                class="text-analog-gray block text-xs font-semibold uppercase"
                                 >Wartość f(x*)</span
                             >
                             <span
@@ -161,7 +161,7 @@ onMounted(() => {
                             >
                         </div>
                         <div
-                            class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                            class="border-analog-gray bg-analog-paper-light rounded-lg border p-4"
                         >
                             <span
                                 class="text-analog-orange-dark block text-xs font-semibold uppercase"
@@ -176,7 +176,7 @@ onMounted(() => {
 
                     <div
                         v-if="result.chartData && result.chartData.data"
-                        class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                        class="border-analog-gray bg-analog-paper-light rounded-lg border p-4"
                     >
                         <div class="h-64">
                             <Line
@@ -188,13 +188,13 @@ onMounted(() => {
 
                     <div
                         v-if="result.iterations && result.iterations.length"
-                        class="border-analog-dark/20 bg-analog-paper-light overflow-x-auto rounded-lg border"
+                        class="border-analog-gray bg-analog-paper-light overflow-x-auto rounded-lg border"
                     >
                         <table
                             class="min-w-full text-left text-xs whitespace-nowrap"
                         >
                             <thead
-                                class="border-analog-dark/20 bg-analog-olive/20 text-analog-dark border-b uppercase"
+                                class="border-analog-gray bg-analog-olive/20 text-analog-dark border-b uppercase"
                             >
                                 <tr>
                                     <th class="px-4 py-3 font-semibold">
@@ -216,7 +216,7 @@ onMounted(() => {
                                 </tr>
                             </thead>
                             <tbody
-                                class="divide-analog-dark/15 bg-analog-paper-light divide-y"
+                                class="divide-analog-gray bg-analog-paper-light divide-y"
                             >
                                 <tr
                                     v-for="row in result.iterations"

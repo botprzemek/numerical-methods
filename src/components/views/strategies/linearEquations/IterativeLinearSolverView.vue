@@ -1,42 +1,27 @@
 <script setup lang="ts">
-import {
-    CategoryScale,
-    Chart as ChartJS,
-    Legend,
-    LinearScale,
-    LineElement,
-    PointElement,
-    Title,
-    Tooltip,
-} from "chart.js";
-import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { Line } from "vue-chartjs";
+import { ref } from "vue";
+import Chart from "@/components/common/Chart.vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormInput from "@/components/common/FormInput.vue";
+import MatrixEditor from "@/components/common/MatrixEditor.vue";
 import Method from "@/components/common/Method.vue";
+import MetricCard from "@/components/common/MetricCard.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import Table from "@/components/common/Table.vue";
+import TableHeader from "@/components/common/TableHeader.vue";
+import TableRow from "@/components/common/TableRow.vue";
 import LinearPerturbationResearch, {
     type PerturbedSolverCallback,
 } from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
-import { useMethods } from "@/composables/useMethods";
+import { useMethodCalculation } from "@/composables/useMethodCalculation";
+import { resizeSquareMatrix, resizeVector } from "@/core/MatrixUtils";
 import type {
-    CalculationResult,
     IterativeLinearExtra,
     IterativeLinearStep,
     MethodStrategy,
 } from "@/types";
 import { isCalculationError } from "@/types";
-
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Title,
-    Tooltip,
-    Legend,
-);
 
 const props = withDefaults(
     defineProps<{
@@ -51,8 +36,6 @@ const props = withDefaults(
     },
 );
 
-const { getActive } = useMethods();
-
 const matrixSize = ref(3);
 const matrixA = ref<number[][]>([
     [4, -1, 1],
@@ -65,110 +48,42 @@ const tolerance = ref(0.0001);
 const maxIterations = ref(50);
 const omega = ref(props.defaultOmega);
 
-const result = ref<CalculationResult<
-    IterativeLinearStep,
-    IterativeLinearExtra
-> | null>(null);
-const error = ref<string | null>(null);
-const isLoading = ref(true);
 const activeStrategy = ref<MethodStrategy<
     Record<string, any>,
     IterativeLinearStep,
     IterativeLinearExtra
 > | null>(null);
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const { result, error, isLoading } = useMethodCalculation<
+    MethodStrategy<
+        Record<string, any>,
+        IterativeLinearStep,
+        IterativeLinearExtra
+    >
+>(
+    () => ({
+        matrixA: matrixA.value,
+        vectorB: vectorB.value,
+        initialGuess: initialGuess.value,
+        tolerance: tolerance.value,
+        maxIterations: maxIterations.value,
+        ...(props.isSor ? { omega: omega.value } : {}),
+    }),
+    [matrixA, vectorB, initialGuess, tolerance, maxIterations, omega],
+    {
+        onStrategyLoaded: (strategy) => {
+            activeStrategy.value = strategy;
+        },
+    },
+);
 
 const handleSizeChange = (newSize: number) => {
     const size = Math.max(2, Math.min(6, newSize));
     matrixSize.value = size;
-
-    const newA: number[][] = [];
-    const newB: number[] = [];
-    const newGuess: number[] = [];
-
-    for (let i = 0; i < size; i++) {
-        const row: number[] = [];
-        for (let j = 0; j < size; j++) {
-            row.push(matrixA.value[i]?.[j] ?? (i === j ? 4 : 0));
-        }
-        newA.push(row);
-        newB.push(vectorB.value[i] ?? 0);
-        newGuess.push(initialGuess.value[i] ?? 0);
-    }
-
-    matrixA.value = newA;
-    vectorB.value = newB;
-    initialGuess.value = newGuess;
+    matrixA.value = resizeSquareMatrix(matrixA.value, size, 4);
+    vectorB.value = resizeVector(vectorB.value, size);
+    initialGuess.value = resizeVector(initialGuess.value, size);
 };
-
-const serializeMatrix = (): string => {
-    return matrixA.value.map((row) => row.join(", ")).join("\n");
-};
-
-const serializeVector = (): string => {
-    return vectorB.value.join(", ");
-};
-
-const serializeInitialGuess = (): string => {
-    return initialGuess.value.join(", ");
-};
-
-const calculate = async () => {
-    try {
-        const strategy =
-            await getActive<
-                MethodStrategy<
-                    Record<string, any>,
-                    IterativeLinearStep,
-                    IterativeLinearExtra
-                >
-            >();
-        if (strategy) {
-            activeStrategy.value = strategy;
-            const params: Record<string, any> = {
-                matrixA: serializeMatrix(),
-                vectorB: serializeVector(),
-                initialGuess: serializeInitialGuess(),
-                tolerance: tolerance.value,
-                maxIterations: maxIterations.value,
-            };
-            if (props.isSor) {
-                params.omega = omega.value;
-            }
-
-            const res = strategy.execute(params);
-            if (isCalculationError(res)) {
-                error.value = res.error;
-                result.value = null;
-            } else {
-                error.value = null;
-                result.value = res;
-            }
-            await nextTick();
-        }
-    } finally {
-        isLoading.value = false;
-    }
-};
-
-onMounted(() => {
-    calculate();
-});
-
-watch(
-    [matrixA, vectorB, initialGuess, tolerance, maxIterations, omega],
-    () => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            calculate();
-        }, 300);
-    },
-    { deep: true },
-);
-
-onUnmounted(() => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-});
 
 const solvePerturbedForResearch: PerturbedSolverCallback = (
     perturbedA,
@@ -203,7 +118,7 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
 </script>
 
 <template>
-    <Method :loading="isLoading" :solution-title="solutionTitle">
+    <Method :loading="isLoading" :error="error" :solution-title="solutionTitle">
         <template #input>
             <div class="space-y-4">
                 <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -257,38 +172,7 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
 
                 <div>
                     <FieldLabel>Macierz rozszerzona [A | b]</FieldLabel>
-                    <div class="overflow-x-auto py-1">
-                        <div class="inline-block space-y-2">
-                            <div
-                                v-for="(row, rIdx) in matrixA"
-                                :key="rIdx"
-                                class="flex items-center gap-2"
-                            >
-                                <span class="text-analog-gray-light select-none"
-                                    >[</span
-                                >
-                                <FormInput
-                                    v-for="(_, cIdx) in row"
-                                    :key="cIdx"
-                                    type="number"
-                                    v-model="matrixA[rIdx]![cIdx]"
-                                    class="w-16 text-center"
-                                />
-                                <span
-                                    class="text-analog-orange px-1 font-bold select-none"
-                                    >|</span
-                                >
-                                <FormInput
-                                    type="number"
-                                    v-model="vectorB[rIdx]"
-                                    class="text-analog-orange-dark w-16 text-center font-semibold"
-                                />
-                                <span class="text-analog-gray-light select-none"
-                                    >]</span
-                                >
-                            </div>
-                        </div>
-                    </div>
+                    <MatrixEditor :matrix-a="matrixA" :vector-b="vectorB" />
                 </div>
 
                 <div>
@@ -308,11 +192,9 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                                 <FormInput
                                     type="number"
                                     v-model="initialGuess[idx]"
-                                    class="w-16 text-center"
+                                    class="w-28 text-center"
                                 />
-                                <span
-                                    class="text-analog-gray-light text-[10px]"
-                                >
+                                <span class="text-analog-gray text-[10px]">
                                     x<sub>{{ idx + 1 }}</sub
                                     ><sup>(0)</sup>
                                 </span>
@@ -329,10 +211,6 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
         <template #solution>
             <div v-if="isLoading" class="space-y-4">
                 <SkeletonLoader type="table" :rows="4" />
-            </div>
-
-            <div v-else-if="error" class="text-sm font-medium text-rose-600">
-                {{ error }}
             </div>
 
             <div v-else-if="result" class="space-y-4">
@@ -358,18 +236,13 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
 
                 <!-- Info metrics -->
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div
-                        class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
-                    >
-                        <span class="text-analog-dark/60 mb-2 block text-xs">
-                            Status zbieżności
-                        </span>
+                    <MetricCard>
+                        <template #label>Status zbieżności</template>
                         <span
                             :class="[
-                                'text-sm',
                                 result.converged
                                     ? 'text-emerald-700'
-                                    : 'text-amber-700',
+                                    : 'text-analog-orange-dark',
                             ]"
                         >
                             {{
@@ -378,31 +251,22 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                                     : "Limit iteracji (brak pełnej zbieżności)"
                             }}
                         </span>
-                    </div>
+                    </MetricCard>
 
-                    <div
-                        class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
-                    >
-                        <span class="text-analog-dark/60 mb-2 block text-xs">
-                            Liczba iteracji
-                        </span>
-                        <span class="text-analog-orange-dark text-sm">
+                    <MetricCard>
+                        <template #label>Liczba iteracji</template>
+                        <span class="text-analog-orange-dark">
                             {{ result.totalIterations }} / {{ maxIterations }}
                         </span>
-                    </div>
+                    </MetricCard>
 
-                    <div
-                        class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
-                    >
-                        <span class="text-analog-dark/60 mb-2 block text-xs">
-                            Dominacja przekątniowa
-                        </span>
+                    <MetricCard>
+                        <template #label>Dominacja przekątniowa</template>
                         <span
                             :class="[
-                                'text-sm',
                                 result.isDiagonallyDominant
                                     ? 'text-emerald-700'
-                                    : 'text-analog-dark/70',
+                                    : 'text-analog-gray',
                             ]"
                         >
                             {{
@@ -411,84 +275,60 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                                     : "Nie (brak silnej dominacji)"
                             }}
                         </span>
-                    </div>
+                    </MetricCard>
                 </div>
 
                 <!-- Convergence chart -->
-                <div
+                <Chart
                     v-if="result.chartData && result.chartData.data"
-                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
-                >
-                    <span class="text-analog-dark/60 mb-2 block text-xs">
-                        Zbieżność zmiennych w kolejnych iteracjach
-                    </span>
-                    <div class="h-64">
-                        <Line
-                            :data="result.chartData.data"
-                            :options="result.chartData.options"
-                        />
-                    </div>
-                </div>
+                    type="line"
+                    title="Zbieżność zmiennych w kolejnych iteracjach"
+                    :data="result.chartData.data"
+                    :options="result.chartData.options"
+                />
 
                 <!-- Iteration table -->
-                <div
-                    v-if="result.iterations && result.iterations.length"
-                    class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border"
-                >
-                    <table
-                        class="min-w-full text-left text-xs whitespace-nowrap"
-                    >
-                        <thead
-                            class="border-analog-gray-light bg-analog-paper border-b uppercase"
+                <Table v-if="result.iterations && result.iterations.length">
+                    <template #header>
+                        <TableHeader>k</TableHeader>
+                        <TableHeader
+                            v-for="(_, idx) in matrixSize"
+                            :key="idx"
+                            class="text-analog-orange-dark"
                         >
-                            <tr>
-                                <th class="px-4 py-3 font-semibold">k</th>
-                                <th
-                                    v-for="(_, idx) in matrixSize"
-                                    :key="idx"
-                                    class="text-analog-orange-dark px-4 py-3 font-semibold"
-                                >
-                                    x<sub>{{ idx + 1 }}</sub
-                                    ><sup>(k)</sup>
-                                </th>
-                                <th class="px-4 py-3 font-semibold">
-                                    ||x<sup>(k)</sup> - x<sup>(k-1)</sup>||<sub
-                                        >∞</sub
-                                    >
-                                </th>
-                                <th class="px-4 py-3 font-semibold">
-                                    ||r<sup>(k)</sup>||<sub>∞</sub>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-analog-gray-light divide-y">
-                            <tr
-                                v-for="row in result.iterations"
-                                :key="row.iteration"
-                                class="hover:bg-analog-paper/50 transition-colors"
-                            >
-                                <td
-                                    class="text-analog-gray-light px-4 py-2.5 font-bold"
-                                >
-                                    {{ row.iteration }}
-                                </td>
-                                <td
-                                    v-for="(val, vIdx) in row.values"
-                                    :key="vIdx"
-                                    class="text-analog-dark px-4 py-2.5 font-medium"
-                                >
-                                    {{ val }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.diff }}
-                                </td>
-                                <td class="text-analog-gray px-4 py-2.5">
-                                    {{ row.residualNorm }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                            x<sub>{{ idx + 1 }}</sub
+                            ><sup>(k)</sup>
+                        </TableHeader>
+                        <TableHeader>
+                            ||x<sup>(k)</sup> - x<sup>(k-1)</sup>||<sub>∞</sub>
+                        </TableHeader>
+                        <TableHeader>
+                            ||r<sup>(k)</sup>||<sub>∞</sub>
+                        </TableHeader>
+                    </template>
+
+                    <TableRow
+                        v-for="row in result.iterations"
+                        :key="row.iteration"
+                    >
+                        <td class="text-analog-dark px-4 py-2.5">
+                            {{ row.iteration }}
+                        </td>
+                        <td
+                            v-for="(val, vIdx) in row.values"
+                            :key="vIdx"
+                            class="text-analog-gray px-4 py-2.5 font-medium"
+                        >
+                            {{ val }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.diff }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.residualNorm }}
+                        </td>
+                    </TableRow>
+                </Table>
             </div>
         </template>
 

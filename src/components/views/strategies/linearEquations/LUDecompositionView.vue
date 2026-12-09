@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
+import { ref } from "vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormButton from "@/components/common/FormButton.vue";
 import FormInput from "@/components/common/FormInput.vue";
+import MatrixEditor from "@/components/common/MatrixEditor.vue";
 import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import RowControls from "@/components/common/RowControls.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
 import LinearPerturbationResearch from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
-import { useMethods } from "@/composables/useMethods";
+import { useMethodCalculation } from "@/composables/useMethodCalculation";
+import { resizeSquareMatrix, resizeVector } from "@/core/MatrixUtils";
 import type { LUDecompositionStrategy } from "@/core/strategies/linearEquations/LUDecomposition";
-import {
-    isCalculationError,
-    type CalculationResult,
-    type LUDecompositionIteration,
-    type LUSolveResult,
-} from "@/types";
-
-const { getActive } = useMethods();
+import type { LUDecompositionIteration, LUSolveResult } from "@/types";
 
 const matrixSize = ref(3);
 const matrixA = ref<number[][]>([
@@ -30,33 +25,22 @@ const vectorsB = ref<number[][]>([
     [2, 1, 0],
 ]);
 
-const result = ref<CalculationResult<LUDecompositionIteration> | null>(null);
-const error = ref<string | null>(null);
-const isLoading = ref(true);
 const researchVectorIdx = ref(0);
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const { result, error, isLoading } =
+    useMethodCalculation<LUDecompositionStrategy>(
+        () => ({
+            matrixA: matrixA.value,
+            vectorsB: vectorsB.value,
+        }),
+        [matrixA, vectorsB],
+    );
 
 const handleSizeChange = (newSize: number) => {
     const size = Math.max(2, Math.min(6, newSize));
     matrixSize.value = size;
-
-    const newA: number[][] = [];
-    for (let i = 0; i < size; i++) {
-        const row: number[] = [];
-        for (let j = 0; j < size; j++) {
-            row.push(matrixA.value[i]?.[j] ?? (i === j ? 1 : 0));
-        }
-        newA.push(row);
-    }
-    matrixA.value = newA;
-
-    vectorsB.value = vectorsB.value.map((vec) => {
-        const newVec: number[] = [];
-        for (let i = 0; i < size; i++) {
-            newVec.push(vec[i] ?? 0);
-        }
-        return newVec;
-    });
+    matrixA.value = resizeSquareMatrix(matrixA.value, size, 1);
+    vectorsB.value = vectorsB.value.map((vec) => resizeVector(vec, size));
 };
 
 const addVectorB = () => {
@@ -72,14 +56,6 @@ const removeVectorB = (index: number) => {
     }
 };
 
-const serializeMatrix = (): string => {
-    return matrixA.value.map((row) => row.join(", ")).join("\n");
-};
-
-const serializeVectors = (): string => {
-    return vectorsB.value.map((row) => row.join(", ")).join("\n");
-};
-
 const formatValue = (val: number): number => Number(val.toFixed(4));
 
 const decompositionMatrices = ({ L, U }: LUDecompositionIteration) => [
@@ -92,51 +68,14 @@ const solutionVectors = (sol: LUSolveResult) => [
     { label: "Pb", values: sol.pb },
     { label: "y (Ly = Pb)", values: sol.y, accent: true },
 ];
-
-const calculate = async () => {
-    try {
-        const strategy = await getActive<LUDecompositionStrategy>();
-        if (strategy) {
-            const res = strategy.execute({
-                matrixA: serializeMatrix(),
-                vectorsB: serializeVectors(),
-            });
-            if (isCalculationError(res)) {
-                error.value = res.error;
-                result.value = null;
-            } else {
-                error.value = null;
-                result.value = res;
-            }
-            await nextTick();
-        }
-    } finally {
-        isLoading.value = false;
-    }
-};
-
-onMounted(() => {
-    calculate();
-});
-
-watch(
-    [matrixA, vectorsB],
-    () => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            calculate();
-        }, 300);
-    },
-    { deep: true },
-);
-
-onUnmounted(() => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-});
 </script>
 
 <template>
-    <Method :loading="isLoading" solution-title="Wyniki rozkładu">
+    <Method
+        :loading="isLoading"
+        :error="error"
+        solution-title="Wyniki rozkładu"
+    >
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -153,67 +92,57 @@ onUnmounted(() => {
 
                 <div>
                     <FieldLabel>Macierz A</FieldLabel>
-                    <div class="overflow-x-auto py-1">
-                        <div class="inline-block space-y-2">
-                            <div
-                                v-for="(row, rIdx) in matrixA"
-                                :key="rIdx"
-                                class="flex items-center gap-2"
-                            >
-                                <span class="text-analog-gray-light select-none"
-                                    >[</span
-                                >
-                                <FormInput
-                                    v-for="(_, cIdx) in row"
-                                    :key="cIdx"
-                                    type="number"
-                                    v-model="matrixA[rIdx]![cIdx]"
-                                    class="w-16 text-center"
-                                />
-                                <span class="text-analog-gray-light select-none"
-                                    >]</span
-                                >
-                            </div>
-                        </div>
-                    </div>
+                    <MatrixEditor :matrix-a="matrixA" />
                 </div>
 
                 <div>
                     <FieldLabel>Wektory wyrazów wolnych (b)</FieldLabel>
                     <div class="space-y-2">
-                        <div
-                            v-for="(vRow, vIdx) in vectorsB"
-                            :key="vIdx"
-                            class="flex items-center gap-2"
+                        <TransitionGroup
+                            tag="div"
+                            class="relative space-y-2"
+                            enter-active-class="transition-all duration-200 ease-out"
+                            enter-from-class="opacity-0 -translate-y-2"
+                            enter-to-class="opacity-100 translate-y-0"
+                            leave-active-class="transition-all duration-150 ease-in absolute w-full"
+                            leave-from-class="opacity-100 translate-y-0"
+                            leave-to-class="opacity-0 -translate-y-2"
+                            move-class="transition-transform duration-200 ease-out"
                         >
-                            <span
-                                class="text-analog-orange-dark text-xs font-bold"
+                            <div
+                                v-for="(vRow, vIdx) in vectorsB"
+                                :key="vIdx"
+                                class="flex items-center gap-2"
                             >
-                                b<sub>{{ vIdx + 1 }}</sub> =
-                            </span>
-                            <span class="text-analog-gray-light select-none"
-                                >[</span
-                            >
-                            <FormInput
-                                v-for="(_, cIdx) in vRow"
-                                :key="cIdx"
-                                type="number"
-                                v-model="vectorsB[vIdx]![cIdx]"
-                                class="w-16 text-center"
-                            />
-                            <span class="text-analog-gray-light select-none"
-                                >]</span
-                            >
-                            <RowControls
-                                v-if="vectorsB.length > 1"
-                                :movable="false"
-                                @remove="removeVectorB(vIdx)"
-                            />
-                        </div>
+                                <span
+                                    class="text-analog-orange-dark text-xs font-bold"
+                                >
+                                    b<sub>{{ vIdx + 1 }}</sub> =
+                                </span>
+                                <span class="text-analog-gray-light select-none"
+                                    >[</span
+                                >
+                                <FormInput
+                                    v-for="(_, cIdx) in vRow"
+                                    :key="cIdx"
+                                    type="number"
+                                    v-model="vectorsB[vIdx]![cIdx]"
+                                    class="w-28 text-center"
+                                />
+                                <span class="text-analog-gray-light select-none"
+                                    >]</span
+                                >
+                                <RowControls
+                                    v-if="vectorsB.length > 1"
+                                    :movable="false"
+                                    @remove="removeVectorB(vIdx)"
+                                />
+                            </div>
 
-                        <FormButton @click="addVectorB">
-                            Dodaj wektor b
-                        </FormButton>
+                            <FormButton key="add-vector-btn" @click="addVectorB">
+                                Dodaj wektor b
+                            </FormButton>
+                        </TransitionGroup>
                     </div>
                 </div>
             </div>
@@ -224,9 +153,6 @@ onUnmounted(() => {
                 <SkeletonLoader type="table" :rows="3" />
             </div>
 
-            <div v-else-if="error" class="text-sm font-medium text-rose-600">
-                {{ error }}
-            </div>
             <div
                 v-else-if="result && result.iterations && result.iterations[0]"
                 class="space-y-4"
@@ -240,7 +166,7 @@ onUnmounted(() => {
                     >
                         <FieldLabel>{{ matrix.label }}</FieldLabel>
                         <div
-                            class="border-analog-dark/20 hover:border-analog-dark/40 bg-analog-paper-light overflow-x-auto rounded-lg border p-4 text-sm leading-relaxed transition-colors duration-150"
+                            class="border-analog-gray-light hover:border-analog-gray bg-analog-paper-light overflow-x-auto rounded-lg border p-4 text-sm leading-relaxed transition-colors duration-150"
                         >
                             <div
                                 v-for="(row, i) in matrix.values"
@@ -280,7 +206,7 @@ onUnmounted(() => {
                         Rozwiązanie dla wektora b<sub>{{ idx + 1 }}</sub>
                     </FieldLabel>
                     <div
-                        class="border-analog-dark/20 hover:border-analog-dark/40 bg-analog-paper-light space-y-3 rounded-lg border p-4 transition-colors duration-150"
+                        class="border-analog-gray-light hover:border-analog-gray bg-analog-paper-light space-y-3 rounded-lg border p-4 transition-colors duration-150"
                     >
                         <div class="overflow-x-auto text-sm leading-relaxed">
                             <div

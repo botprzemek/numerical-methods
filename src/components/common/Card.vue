@@ -24,9 +24,9 @@ defineProps<{
 
         <section
             v-if="isLoading"
-            class="border-analog-dark/20 flex h-64 animate-pulse items-center justify-center rounded-lg border"
+            class="border-analog-gray flex h-64 animate-pulse items-center justify-center rounded-lg border"
         >
-            <span class="text-analog-dark/40 text-xs font-semibold uppercase">
+            <span class="text-analog-gray text-xs font-semibold uppercase">
                 {{ loadingText || "Obliczanie wyników..." }}
             </span>
         </section>

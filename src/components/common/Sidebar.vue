@@ -85,14 +85,14 @@ const handleItemSelect = (isActive: boolean, methodId: string) => {
         <div
             title="Przeciągnij, aby zmienić szerokość (kliknij dwukrotnie, aby zresetować)"
             :class="[
-                'group absolute top-0 -right-2.5 bottom-0 z-10 flex w-2 cursor-col-resize items-center justify-center',
+                'group absolute top-0 -right-4 bottom-0 z-10 flex w-4 cursor-col-resize items-center justify-center',
             ]"
             @pointerdown="startResize"
             @dblclick="$emit('reset-width')"
         >
             <div
                 :class="[
-                    'h-full w-0.5 rounded-full transition-colors duration-150',
+                    'group-hover:bg-analog-bg h-full w-0.5 rounded-full transition-colors duration-150',
                 ]"
             />
         </div>

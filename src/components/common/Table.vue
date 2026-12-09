@@ -1,0 +1,19 @@
+<template>
+    <div
+        class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border"
+    >
+        <table class="min-w-full text-left text-xs whitespace-nowrap">
+            <thead
+                v-if="$slots.header"
+                class="border-analog-gray-light bg-analog-paper border-b"
+            >
+                <tr>
+                    <slot name="header" />
+                </tr>
+            </thead>
+            <tbody class="divide-analog-gray-light divide-y">
+                <slot />
+            </tbody>
+        </table>
+    </div>
+</template>

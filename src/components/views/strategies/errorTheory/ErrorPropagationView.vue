@@ -15,8 +15,12 @@ import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormButton from "@/components/common/FormButton.vue";
 import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
+import MetricCard from "@/components/common/MetricCard.vue";
 import RowControls from "@/components/common/RowControls.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
+import Table from "@/components/common/Table.vue";
+import TableHeader from "@/components/common/TableHeader.vue";
+import TableRow from "@/components/common/TableRow.vue";
 import { useMethods } from "@/composables/useMethods";
 import type { ErrorPropagationStrategy } from "@/core/strategies/errorTheory/ErrorPropagation";
 import {
@@ -117,7 +121,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Method :loading="isLoading">
+    <Method
+        :loading="isLoading"
+        solution-title="Wyniki propagacji błędów"
+    >
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -135,44 +142,56 @@ onUnmounted(() => {
 
                     <div class="space-y-2">
                         <div
-                            class="text-analog-dark/60 flex gap-2 text-xs font-semibold"
+                            class="text-analog-gray flex gap-2 text-xs font-semibold"
                         >
-                            <span class="w-24">Nazwa</span>
-                            <span class="flex-1">Wartość</span>
-                            <span class="flex-1">Błąd (Δ)</span>
-                            <span class="w-10"></span>
+                            <span class="w-16 shrink-0 sm:w-24">Nazwa</span>
+                            <span class="min-w-0 flex-1">Wartość</span>
+                            <span class="min-w-0 flex-1">Błąd (Δ)</span>
+                            <span class="w-10 shrink-0"></span>
                         </div>
 
-                        <div
-                            v-for="(v, index) in variables"
-                            :key="index"
-                            class="flex items-center gap-2"
+                        <TransitionGroup
+                            tag="div"
+                            class="relative space-y-2"
+                            enter-active-class="transition-all duration-200 ease-out"
+                            enter-from-class="opacity-0 -translate-y-2"
+                            enter-to-class="opacity-100 translate-y-0"
+                            leave-active-class="transition-all duration-150 ease-in absolute w-full"
+                            leave-from-class="opacity-100 translate-y-0"
+                            leave-to-class="opacity-0 -translate-y-2"
+                            move-class="transition-transform duration-200 ease-out"
                         >
-                            <FormInput
-                                type="text"
-                                v-model="v.name"
-                                class="w-24"
-                            />
-                            <FormInput
-                                type="number"
-                                v-model="v.value"
-                                class="flex-1"
-                            />
-                            <FormInput
-                                type="number"
-                                v-model="v.delta"
-                                class="flex-1"
-                            />
+                            <div
+                                v-for="(v, index) in variables"
+                                :key="index"
+                                class="flex items-center gap-2"
+                            >
+                                <FormInput
+                                    type="text"
+                                    v-model="v.name"
+                                    class="w-16 shrink-0 sm:w-24"
+                                />
+                                <FormInput
+                                    type="number"
+                                    v-model="v.value"
+                                    class="min-w-0 flex-1"
+                                />
+                                <FormInput
+                                    type="number"
+                                    v-model="v.delta"
+                                    class="min-w-0 flex-1"
+                                />
 
-                            <RowControls
-                                :movable="false"
-                                @remove="removeVariable(index)"
-                            />
-                        </div>
+                                <RowControls
+                                    :movable="false"
+                                    @remove="removeVariable(index)"
+                                />
+                            </div>
 
-                        <FormButton @click="addVariable">
-                            Dodaj zmienną
-                        </FormButton>
+                            <FormButton key="add-var-btn" @click="addVariable">
+                                Dodaj zmienną
+                            </FormButton>
+                        </TransitionGroup>
                     </div>
                 </div>
             </div>
@@ -189,32 +208,25 @@ onUnmounted(() => {
             </div>
             <template v-else-if="result">
                 <div class="mb-4 grid grid-cols-2 gap-4">
-                    <div
-                        class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
-                    >
-                        <span class="text-analog-gray block text-xs">
-                            Wartość wyliczona f
-                        </span>
+                    <MetricCard>
+                        <template #label>Wartość wyliczona f</template>
                         <span class="text-analog-dark text-xl font-bold">
                             {{ result.value }}
                         </span>
-                    </div>
-                    <div
-                        v-if="result.errorEstimate !== undefined"
-                        class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
-                    >
-                        <span class="text-analog-orange-dark block text-xs">
+                    </MetricCard>
+                    <MetricCard v-if="result.errorEstimate !== undefined">
+                        <template #label>
                             Szacowany Błąd Maksymalny (Δf)
-                        </span>
+                        </template>
                         <span class="text-analog-orange-dark text-xl font-bold">
                             ± {{ result.errorEstimate }}
                         </span>
-                    </div>
+                    </MetricCard>
                 </div>
 
                 <div
                     v-if="result.chartData && result.chartData.data"
-                    class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
+                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
                 >
                     <div class="h-64">
                         <Bar
@@ -224,67 +236,35 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <div
-                    v-if="result.iterations && result.iterations.length"
-                    class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border"
-                >
-                    <table
-                        class="min-w-full text-left text-xs whitespace-nowrap"
-                    >
-                        <thead
-                            class="border-analog-gray-light bg-analog-bg text-analog-dark border-b"
+                <Table v-if="result.iterations && result.iterations.length">
+                    <template #header>
+                        <TableHeader>Zmienna</TableHeader>
+                        <TableHeader>Wartość nominalna</TableHeader>
+                        <TableHeader>Niepewność Δ</TableHeader>
+                        <TableHeader>Pochodna cząstkowa (∂f/∂x)</TableHeader>
+                        <TableHeader>Udział</TableHeader>
+                    </template>
+
+                    <TableRow v-for="row in result.iterations" :key="row.step">
+                        <td class="text-analog-dark px-4 py-2.5">
+                            {{ row.step }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.val }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.delta }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.deriv }}
+                        </td>
+                        <td
+                            class="text-analog-orange-dark px-4 py-2.5 font-bold"
                         >
-                            <tr>
-                                <th class="px-4 py-3 font-semibold">Zmienna</th>
-                                <th class="px-4 py-3 font-semibold">
-                                    Wartość nominalna
-                                </th>
-                                <th class="px-4 py-3 font-semibold">
-                                    Niepewność Δ
-                                </th>
-                                <th
-                                    class="text-analog-dark px-4 py-3 font-semibold"
-                                >
-                                    Pochodna cząstkowa (∂f/∂x)
-                                </th>
-                                <th
-                                    class="text-analog-orange px-4 py-3 font-semibold"
-                                >
-                                    Udział
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody
-                            class="divide-analog-dark/15 bg-analog-paper-light divide-y"
-                        >
-                            <tr
-                                v-for="row in result.iterations"
-                                :key="row.step"
-                                class="hover:bg-analog-olive/10 transition-colors"
-                            >
-                                <td
-                                    class="text-analog-dark px-4 py-2.5 font-bold"
-                                >
-                                    {{ row.step }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.val }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.delta }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.deriv }}
-                                </td>
-                                <td
-                                    class="text-analog-orange px-4 py-2.5 font-bold"
-                                >
-                                    {{ row.contribution }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                            {{ row.contribution }}
+                        </td>
+                    </TableRow>
+                </Table>
             </template>
         </template>
     </Method>

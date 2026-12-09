@@ -14,7 +14,7 @@ const isAnimating = ref(false);
 <template>
     <main
         :class="[
-            'border-analog-gray-light bg-analog-bg flex w-full flex-1 rounded-xl border',
+            'border-analog-gray-light bg-analog-bg no-scrollbar flex w-full flex-1 rounded-xl border',
             isPending || isAnimating ? 'overflow-hidden' : 'overflow-y-auto',
         ]"
     >
@@ -26,7 +26,7 @@ const isAnimating = ref(false);
             <template #default>
                 <div
                     :key="viewKey ?? undefined"
-                    class="view-enter flex w-full"
+                    class="view-enter no-scrollbar flex w-full"
                     @animationstart.self="isAnimating = true"
                     @animationend.self="isAnimating = false"
                 >

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import Card from "@/components/common/Card.vue";
+import ErrorCard from "@/components/common/ErrorCard.vue";
 
 defineProps<{
     inputTitle?: string;
     solutionTitle?: string;
     researchTitle?: string;
     loading?: boolean;
+    error?: string | null;
 }>();
 </script>
 
@@ -21,7 +23,8 @@ defineProps<{
         </Card>
 
         <Card :title="solutionTitle || 'Rozwiązanie'">
-            <slot name="solution" />
+            <ErrorCard v-if="error" :message="error" />
+            <slot v-else name="solution" />
         </Card>
 
         <Card
