@@ -1,6 +1,10 @@
 export type MatrixNormType = "inf" | "1";
 
-export type ConditioningLevel = "good" | "moderate" | "poor";
+export enum ConditioningLevel {
+    Good = "good",
+    Moderate = "moderate",
+    Poor = "poor",
+}
 
 export interface ConditionNumberResult {
     normA: number;
@@ -229,9 +233,9 @@ export function computeConditionNumber(
 }
 
 export function classifyConditioning(condA: number): ConditioningLevel {
-    if (condA < 10) return "good";
-    if (condA < 100) return "moderate";
-    return "poor";
+    if (condA < 10) return ConditioningLevel.Good;
+    if (condA < 100) return ConditioningLevel.Moderate;
+    return ConditioningLevel.Poor;
 }
 
 export function analyzePerturbation(

@@ -1,11 +1,11 @@
 <template>
-    <div
+    <section
         class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border"
     >
         <table class="min-w-full text-left text-xs whitespace-nowrap">
             <thead
                 v-if="$slots.header"
-                class="border-analog-gray-light bg-analog-paper border-b"
+                class="border-analog-gray-light bg-analog-bg border-b"
             >
                 <tr>
                     <slot name="header" />
@@ -15,5 +15,5 @@
                 <slot />
             </tbody>
         </table>
-    </div>
+    </section>
 </template>

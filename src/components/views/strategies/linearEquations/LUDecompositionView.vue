@@ -9,7 +9,9 @@ import ResultLabel from "@/components/common/ResultLabel.vue";
 import RowControls from "@/components/common/RowControls.vue";
 import SkeletonLoader from "@/components/common/Skeleton.vue";
 import LinearPerturbationResearch from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
+import { useDynamicList } from "@/composables/useDynamicList";
 import { useMethodCalculation } from "@/composables/useMethodCalculation";
+import { formatValue } from "@/core/FormatUtils";
 import { resizeSquareMatrix, resizeVector } from "@/core/MatrixUtils";
 import type { LUDecompositionStrategy } from "@/core/strategies/linearEquations/LUDecomposition";
 import type { LUDecompositionIteration, LUSolveResult } from "@/types";
@@ -20,10 +22,18 @@ const matrixA = ref<number[][]>([
     [3, 3, 9],
     [3, 3, 5],
 ]);
-const vectorsB = ref<number[][]>([
-    [1, 0, 4],
-    [2, 1, 0],
-]);
+const {
+    items: vectorsB,
+    add: addVectorB,
+    remove: removeVectorBFromList,
+} = useDynamicList<number[]>(
+    [
+        [1, 0, 4],
+        [2, 1, 0],
+    ],
+    () => new Array(matrixSize.value).fill(0),
+    { minLength: 1 },
+);
 
 const researchVectorIdx = ref(0);
 
@@ -43,20 +53,12 @@ const handleSizeChange = (newSize: number) => {
     vectorsB.value = vectorsB.value.map((vec) => resizeVector(vec, size));
 };
 
-const addVectorB = () => {
-    vectorsB.value.push(new Array(matrixSize.value).fill(0));
-};
-
 const removeVectorB = (index: number) => {
-    if (vectorsB.value.length > 1) {
-        vectorsB.value.splice(index, 1);
-        if (researchVectorIdx.value >= vectorsB.value.length) {
-            researchVectorIdx.value = vectorsB.value.length - 1;
-        }
+    removeVectorBFromList(index);
+    if (researchVectorIdx.value >= vectorsB.value.length) {
+        researchVectorIdx.value = vectorsB.value.length - 1;
     }
 };
-
-const formatValue = (val: number): number => Number(val.toFixed(4));
 
 const decompositionMatrices = ({ L, U }: LUDecompositionIteration) => [
     { label: "Macierz dolna (L)", values: L },
@@ -99,15 +101,9 @@ const solutionVectors = (sol: LUSolveResult) => [
                     <FieldLabel>Wektory wyrazów wolnych (b)</FieldLabel>
                     <div class="space-y-2">
                         <TransitionGroup
+                            name="list"
                             tag="div"
                             class="relative space-y-2"
-                            enter-active-class="transition-all duration-200 ease-out"
-                            enter-from-class="opacity-0 -translate-y-2"
-                            enter-to-class="opacity-100 translate-y-0"
-                            leave-active-class="transition-all duration-150 ease-in absolute w-full"
-                            leave-from-class="opacity-100 translate-y-0"
-                            leave-to-class="opacity-0 -translate-y-2"
-                            move-class="transition-transform duration-200 ease-out"
                         >
                             <div
                                 v-for="(vRow, vIdx) in vectorsB"

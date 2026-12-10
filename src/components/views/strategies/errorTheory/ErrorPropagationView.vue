@@ -1,16 +1,6 @@
 <script setup lang="ts">
-import {
-    Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    BarElement,
-    Title,
-    Tooltip,
-    Legend,
-} from "chart.js";
-import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
-import { Bar } from "vue-chartjs";
-import Card from "@/components/common/Card.vue";
+import { ref } from "vue";
+import Chart from "@/components/common/Chart.vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormButton from "@/components/common/FormButton.vue";
 import FormInput from "@/components/common/FormInput.vue";
@@ -21,108 +11,49 @@ import SkeletonLoader from "@/components/common/Skeleton.vue";
 import Table from "@/components/common/Table.vue";
 import TableHeader from "@/components/common/TableHeader.vue";
 import TableRow from "@/components/common/TableRow.vue";
-import { useMethods } from "@/composables/useMethods";
+import { useDynamicList } from "@/composables/useDynamicList";
+import { useMethodCalculation } from "@/composables/useMethodCalculation";
 import type { ErrorPropagationStrategy } from "@/core/strategies/errorTheory/ErrorPropagation";
-import {
-    isCalculationError,
-    type CalculationResult,
-    type ErrorPropagationIteration,
-} from "@/types";
-
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    BarElement,
-    Title,
-    Tooltip,
-    Legend,
-);
-
-const { getActive } = useMethods();
+import type { VariableItem } from "@/types";
 
 const expression = ref("x * y^2");
-const variables = ref([
-    { name: "x", value: 2, delta: 0.01 },
-    { name: "y", value: 3, delta: 0.05 },
-]);
+let triggerCalc = () => {};
 
-const result = ref<CalculationResult<
-    ErrorPropagationIteration,
-    {},
-    "bar"
-> | null>(null);
-const error = ref<string | null>(null);
-const isLoading = ref(true);
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-const calculate = async () => {
-    try {
-        const strategy = await getActive<ErrorPropagationStrategy>();
-        if (strategy) {
-            const res = strategy.execute({
-                expression: expression.value,
-                variables: variables.value,
-            });
-            if (isCalculationError(res)) {
-                error.value = res.error;
-                result.value = null;
-            } else {
-                error.value = null;
-                result.value = res;
-            }
-            await nextTick();
-        }
-    } finally {
-        isLoading.value = false;
-    }
-};
-
-const triggerImmediateCalculation = () => {
-    if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-    }
-    calculate();
-};
-
-const addVariable = () => {
-    const nextChar = String.fromCharCode(120 + variables.value.length);
-    const name =
-        variables.value.length < 3
-            ? nextChar
-            : `v${variables.value.length + 1}`;
-    variables.value.push({ name, value: 1, delta: 0.01 });
-    triggerImmediateCalculation();
-};
-
-const removeVariable = (index: number) => {
-    variables.value.splice(index, 1);
-    triggerImmediateCalculation();
-};
-
-onMounted(() => {
-    calculate();
-});
-
-watch(
-    [expression, variables],
-    () => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            calculate();
-        }, 300);
+const {
+    items: variables,
+    add: addVariable,
+    remove: removeVariable,
+} = useDynamicList<VariableItem>(
+    [
+        { name: "x", value: 2, delta: 0.01 },
+        { name: "y", value: 3, delta: 0.05 },
+    ],
+    (items) => {
+        const nextChar = String.fromCharCode(120 + items.length);
+        const name = items.length < 3 ? nextChar : `v${items.length + 1}`;
+        return { name, value: 1, delta: 0.01 };
     },
-    { deep: true },
+    {
+        onChange: () => triggerCalc(),
+    },
 );
 
-onUnmounted(() => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-});
+const { result, error, isLoading, triggerImmediateCalculation } =
+    useMethodCalculation<ErrorPropagationStrategy>(
+        () => ({
+            expression: expression.value,
+            variables: variables.value,
+        }),
+        [expression, variables],
+    );
+
+triggerCalc = triggerImmediateCalculation;
 </script>
 
 <template>
     <Method
         :loading="isLoading"
+        :error="error"
         solution-title="Wyniki propagacji błędów"
     >
         <template #input>
@@ -151,15 +82,9 @@ onUnmounted(() => {
                         </div>
 
                         <TransitionGroup
+                            name="list"
                             tag="div"
                             class="relative space-y-2"
-                            enter-active-class="transition-all duration-200 ease-out"
-                            enter-from-class="opacity-0 -translate-y-2"
-                            enter-to-class="opacity-100 translate-y-0"
-                            leave-active-class="transition-all duration-150 ease-in absolute w-full"
-                            leave-from-class="opacity-100 translate-y-0"
-                            leave-to-class="opacity-0 -translate-y-2"
-                            move-class="transition-transform duration-200 ease-out"
                         >
                             <div
                                 v-for="(v, index) in variables"
@@ -203,9 +128,6 @@ onUnmounted(() => {
                 <SkeletonLoader type="table" :rows="3" />
             </div>
 
-            <div v-else-if="error" class="text-sm font-medium text-rose-600">
-                {{ error }}
-            </div>
             <template v-else-if="result">
                 <div class="mb-4 grid grid-cols-2 gap-4">
                     <MetricCard>
@@ -224,17 +146,12 @@ onUnmounted(() => {
                     </MetricCard>
                 </div>
 
-                <div
+                <Chart
                     v-if="result.chartData && result.chartData.data"
-                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
-                >
-                    <div class="h-64">
-                        <Bar
-                            :data="result.chartData.data"
-                            :options="result.chartData.options"
-                        />
-                    </div>
-                </div>
+                    type="bar"
+                    :data="result.chartData.data"
+                    :options="result.chartData.options"
+                />
 
                 <Table v-if="result.iterations && result.iterations.length">
                     <template #header>

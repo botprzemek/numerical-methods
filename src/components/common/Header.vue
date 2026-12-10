@@ -14,7 +14,7 @@ defineEmits<{
         <button
             type="button"
             title="Ukryj nawigację"
-            class="text-analog-gray hover:text-analog-orange hover:bg-analog-gray rounded-md p-1 transition-colors"
+            class="text-analog-gray hover:text-analog-dark rounded-md p-1 transition-colors"
             @click="$emit('toggle-sidebar')"
         >
             <svg

@@ -14,7 +14,7 @@ defineProps<{
 <template>
     <section
         :class="[
-            'flex w-full flex-1 flex-col space-y-4 p-4',
+            'no-scrollbar flex w-full flex-1 flex-col space-y-4 p-4 transition-[width,height] duration-200 ease-out',
             loading ? 'overflow-hidden' : 'overflow-y-auto',
         ]"
     >

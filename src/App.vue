@@ -20,12 +20,7 @@ const { isSidebarCollapsed, handleResize, resetSidebarWidth, toggleSidebar } =
 </script>
 
 <template>
-    <Transition
-        enter-active-class="transition-all duration-300 ease-out"
-        leave-active-class="transition-all duration-300 ease-in"
-        enter-from-class="-translate-x-6 opacity-0"
-        leave-to-class="-translate-x-6 opacity-0"
-    >
+    <Transition name="slide-left">
         <Header
             v-show="!isSidebarCollapsed"
             class="overflow-hidden"
@@ -39,12 +34,7 @@ const { isSidebarCollapsed, handleResize, resetSidebarWidth, toggleSidebar } =
         :sidebar-collapsed="isSidebarCollapsed"
         @toggle-sidebar="toggleSidebar"
     />
-    <Transition
-        enter-active-class="transition-all duration-300 ease-out"
-        leave-active-class="transition-all duration-300 ease-in"
-        enter-from-class="-translate-x-6 opacity-0"
-        leave-to-class="-translate-x-6 opacity-0"
-    >
+    <Transition name="slide-left">
         <Sidebar
             v-show="!isSidebarCollapsed"
             :categories="categories"

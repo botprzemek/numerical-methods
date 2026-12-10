@@ -206,6 +206,12 @@ export type RK4Extra = {
 
 export type CompiledExpression = (...values: number[]) => number;
 
+export interface VariableItem {
+    name: string;
+    value: number;
+    delta: number;
+}
+
 export interface LUSolveResult {
     b: number[];
     pb: number[];

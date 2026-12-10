@@ -8,7 +8,7 @@ defineProps<{
 
 <template>
     <section
-        class="bg-analog-paper border-analog-gray-light space-y-4 rounded-xl border p-4 transition-opacity duration-200"
+        class="bg-analog-paper border-analog-gray-light space-y-4 rounded-xl border p-4 transition-[opacity,width,height] duration-200 ease-out"
     >
         <section
             v-if="title || $slots.title"

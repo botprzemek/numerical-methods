@@ -12,7 +12,13 @@ import Table from "@/components/common/Table.vue";
 import TableHeader from "@/components/common/TableHeader.vue";
 import TableRow from "@/components/common/TableRow.vue";
 import {
+    formatNumber as formatNum,
+    formatPercent,
+    sanitizeNumber,
+} from "@/core/FormatUtils";
+import {
     analyzePerturbation,
+    ConditioningLevel,
     type MatrixNormType,
     type PerturbationAnalysisResult,
 } from "@/core/PerturbationAnalysis";
@@ -59,11 +65,6 @@ watch(
         );
     },
 );
-
-const sanitizeNumber = (val: unknown): number => {
-    const num = Number(val);
-    return Number.isFinite(num) ? num : 0;
-};
 
 const applyUniformDelta = () => {
     const n = props.matrixA.length;
@@ -159,45 +160,35 @@ const analysisState = computed<
     return { ok: true, data: res, methodIterations };
 });
 
-const formatNum = (val: number | null, digits = 6): string => {
-    if (val === null || !Number.isFinite(val)) return "—";
-    if (val === 0) return "0";
-    if (Math.abs(val) < 1e-4 || Math.abs(val) >= 1e6) {
-        return val.toExponential(3);
-    }
-    return Number(val.toFixed(digits)).toString();
-};
-
-const formatPercent = (val: number | null): string => {
-    if (val === null || !Number.isFinite(val)) return "—";
-    const pct = val * 100;
-    if (pct === 0) return "0%";
-    if (Math.abs(pct) < 0.001) return `${pct.toExponential(2)}%`;
-    return `${Number(pct.toFixed(3))}%`;
-};
-
 const conditioningLabel = computed(() => {
     if (!analysisState.value.ok) return "";
     switch (analysisState.value.data.conditioningLevel) {
-        case "good":
+        case ConditioningLevel.Good:
             return "Dobrze uwarunkowany";
-        case "moderate":
+        case ConditioningLevel.Moderate:
             return "Umiarkowanie uwarunkowany";
-        case "poor":
+        case ConditioningLevel.Poor:
             return "Źle uwarunkowany";
     }
+
+    return "";
 });
 
 const conditioningColorClass = computed(() => {
-    if (!analysisState.value.ok) return "";
+    if (!analysisState.value.ok) {
+        return "text-dark";
+    }
+
     switch (analysisState.value.data.conditioningLevel) {
-        case "good":
+        case ConditioningLevel.Good:
             return "text-emerald-700";
-        case "moderate":
+        case ConditioningLevel.Moderate:
             return "text-amber-700";
-        case "poor":
+        case ConditioningLevel.Poor:
             return "text-rose-700";
     }
+
+    return "text-dark";
 });
 
 const chartData = computed<ChartData<"bar"> | null>(() => {
@@ -412,18 +403,13 @@ const runDeltaAction = (action: () => void) => {
                     <span>
                         <span
                             :class="[
-                                'text-analog-dark mt-0.5 block text-base font-bold',
+                                'text-analog-dark mt-0.5 block',
                                 conditioningColorClass,
                             ]"
                         >
                             {{ formatNum(analysisState.data.condA, 4) }}
                         </span>
-                        <span
-                            :class="[
-                                'block text-xs font-semibold',
-                                conditioningColorClass,
-                            ]"
-                        >
+                        <span :class="['block text-xs']">
                             {{ conditioningLabel }}
                         </span>
                         <span class="text-analog-gray mt-0.5 block text-[11px]">
@@ -442,9 +428,7 @@ const runDeltaAction = (action: () => void) => {
                         Zaburzenie względne wejścia
                     </span>
                     <span>
-                        <span
-                            class="mt-0.5 block text-base font-bold text-blue-700"
-                        >
+                        <span class="mt-0.5 block text-base text-blue-700">
                             {{
                                 formatPercent(
                                     analysisState.data.relDeltaA +
@@ -474,7 +458,7 @@ const runDeltaAction = (action: () => void) => {
                     </span>
                     <span>
                         <span
-                            class="text-analog-orange-dark mt-0.5 block text-base font-bold"
+                            class="text-analog-orange-dark mt-0.5 block text-base"
                         >
                             {{ formatPercent(analysisState.data.relError) }}
                         </span>
@@ -494,9 +478,7 @@ const runDeltaAction = (action: () => void) => {
                         Oszacowanie teoretyczne
                     </span>
                     <span>
-                        <span
-                            class="mt-0.5 block text-base font-bold text-emerald-700"
-                        >
+                        <span class="mt-0.5 block text-base text-emerald-700">
                             {{
                                 formatPercent(
                                     analysisState.data.theoreticalBound,
@@ -508,7 +490,7 @@ const runDeltaAction = (action: () => void) => {
                                 analysisState.data.withinTheoreticalBound ===
                                 true
                             "
-                            class="block text-xs font-semibold text-emerald-700"
+                            class="block text-xs text-emerald-700"
                         >
                             Zgodne z teorią
                             <template
@@ -529,15 +511,12 @@ const runDeltaAction = (action: () => void) => {
                                 analysisState.data.withinTheoreticalBound ===
                                 false
                             "
-                            class="block text-xs font-semibold text-amber-700"
+                            class="block text-xs text-amber-700"
                         >
                             Przekracza limit (wpływ dokładności metody
                             iteracyjnej)
                         </span>
-                        <span
-                            v-else
-                            class="text-analog-gray block text-xs font-medium"
-                        >
+                        <span v-else class="text-analog-gray block text-xs">
                             Brak oszacowania
                         </span>
                     </span>

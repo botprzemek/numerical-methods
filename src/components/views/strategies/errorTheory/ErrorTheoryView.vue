@@ -10,7 +10,7 @@ import {
     Legend,
 } from "chart.js";
 import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
-import { Line } from "vue-chartjs";
+import Chart from "@/components/common/Chart.vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormButton from "@/components/common/FormButton.vue";
 import FormInput from "@/components/common/FormInput.vue";
@@ -138,6 +138,7 @@ onUnmounted(() => {
 <template>
     <Method
         :loading="isLoading"
+        :error="error"
         solution-title="Wyniki obliczeń błędów"
     >
         <template #input>
@@ -154,15 +155,9 @@ onUnmounted(() => {
                     </div>
 
                     <TransitionGroup
+                        name="list"
                         tag="div"
                         class="relative space-y-2"
-                        enter-active-class="transition-all duration-200 ease-out"
-                        enter-from-class="opacity-0 -translate-y-2"
-                        enter-to-class="opacity-100 translate-y-0"
-                        leave-active-class="transition-all duration-150 ease-in absolute w-full"
-                        leave-from-class="opacity-100 translate-y-0"
-                        leave-to-class="opacity-0 -translate-y-2"
-                        move-class="transition-transform duration-200 ease-out"
                     >
                         <div
                             v-for="(point, index) in points"
@@ -211,21 +206,13 @@ onUnmounted(() => {
                 <SkeletonLoader type="table" :rows="3" />
             </div>
 
-            <div v-else-if="error" class="text-sm font-medium text-rose-600">
-                {{ error }}
-            </div>
             <template v-else-if="result">
-                <div
+                <Chart
                     v-if="result.chartData && result.chartData.data"
-                    class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4"
-                >
-                    <div class="h-64">
-                        <Line
-                            :data="result.chartData.data"
-                            :options="result.chartData.options"
-                        />
-                    </div>
-                </div>
+                    type="line"
+                    :data="result.chartData.data"
+                    :options="result.chartData.options"
+                />
 
                 <Table v-if="result.iterations && result.iterations.length">
                     <template #header>
