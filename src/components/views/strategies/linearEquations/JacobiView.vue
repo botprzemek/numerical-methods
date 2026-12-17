@@ -3,8 +3,5 @@ import IterativeLinearSolverView from "@/components/views/strategies/linearEquat
 </script>
 
 <template>
-    <IterativeLinearSolverView
-        :is-sor="false"
-        solution-title="Rozwiązanie metodą Jacobiego"
-    />
+    <IterativeLinearSolverView :is-sor="false" :skeleton-iterations="27" />
 </template>

@@ -1,47 +1,37 @@
 <script setup lang="ts">
-defineProps<{
-    category: string;
-    method?: string;
-    sidebarCollapsed?: boolean;
-}>();
+import { computed } from "vue";
+import { useMethods } from "@/composables/useMethods";
 
-defineEmits<{
-    (e: "toggle-sidebar"): void;
-}>();
+const { categories, activeCategory, current } = useMethods();
+
+const currentLabel = computed(() => {
+    if (!current.value) return "";
+    const cat = categories.value.find(
+        (c) => c.id === current.value?.categoryId,
+    );
+    const idx = cat?.methods.findIndex((m) => m.id === current.value?.id) ?? -1;
+    return idx >= 0 ? `${idx + 1}. ${current.value.name}` : current.value.name;
+});
 </script>
 
 <template>
-    <nav
-        class="group relative flex flex-1 items-center hover:cursor-pointer"
-        @click="$emit('toggle-sidebar')"
-    >
-        <button
-            v-if="sidebarCollapsed"
-            type="button"
-            title="Pokaż nawigację"
-            class="text-analog-dark/60 hover:text-analog-orange hover:bg-analog-dark/5 absolute left-0 -translate-x-2 rounded-md p-1 opacity-0 transition-all duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100"
-        >
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                fill="currentColor"
-                viewBox="0 0 24 24"
+    <nav aria-label="Ścieżka nawigacji" class="flex items-center">
+        <ol class="flex items-center gap-2 text-sm font-normal">
+            <li class="text-analog-gray">{{ activeCategory }}</li>
+            <li
+                v-if="current?.name"
+                aria-hidden="true"
+                class="text-analog-gray"
             >
-                <path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h18v2H3z"></path>
-            </svg>
-        </button>
-        <h2
-            :class="[
-                'text-analog-gray flex gap-2 text-sm font-normal transition-transform duration-200 ease-out hover:cursor-pointer',
-                sidebarCollapsed ? 'group-hover:translate-x-8' : '',
-            ]"
-        >
-            <span>{{ category }}</span>
-            <span v-if="method">/</span>
-            <span v-if="method" class="text-analog-dark">
-                {{ method }}
-            </span>
-        </h2>
+                /
+            </li>
+            <li
+                v-if="current?.name"
+                aria-current="page"
+                class="text-analog-dark"
+            >
+                {{ currentLabel }}
+            </li>
+        </ol>
     </nav>
 </template>

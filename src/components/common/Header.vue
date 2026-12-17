@@ -5,10 +5,8 @@ defineEmits<{
 </script>
 
 <template>
-    <header class="ml-2 flex items-center justify-between gap-2">
-        <h1
-            class="text-analog-dark truncate text-base font-bold tracking-wider uppercase"
-        >
+    <header class="flex items-center justify-between gap-2 overflow-hidden">
+        <h1 class="text-analog-dark truncate font-semibold">
             Metody Numeryczne
         </h1>
         <button

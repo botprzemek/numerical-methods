@@ -5,8 +5,11 @@ export class MethodDefinitionBuilder {
     private id!: string;
     private name!: string;
     private categoryId!: string;
-    private strategyLoader!: () => Promise<new () => MethodStrategy>;
+    private strategyLoader!: () => Promise<
+        new () => MethodStrategy<any, any, any, any>
+    >;
     private viewLoader!: () => Promise<{ default: Component }>;
+    private eagerView?: Component;
 
     static create(): MethodDefinitionBuilder {
         return new MethodDefinitionBuilder();
@@ -29,7 +32,7 @@ export class MethodDefinitionBuilder {
 
     withStrategyPath(method: string): this {
         this.strategyLoader = () =>
-            import(`@/core/strategies/${this.categoryId}/${method}.ts`).then(
+            import(`@/core/methods/${this.categoryId}/${method}.ts`).then(
                 (m) => m[`${method}Strategy`],
             );
         return this;
@@ -43,7 +46,9 @@ export class MethodDefinitionBuilder {
         return this;
     }
 
-    withStrategy(loader: () => Promise<new () => MethodStrategy>): this {
+    withStrategy(
+        loader: () => Promise<new () => MethodStrategy<any, any, any, any>>,
+    ): this {
         this.strategyLoader = loader;
         return this;
     }
@@ -53,13 +58,18 @@ export class MethodDefinitionBuilder {
         return this;
     }
 
+    withEagerView(component: Component): this {
+        this.eagerView = component;
+        return this;
+    }
+
     build(): MethodDefinition {
         if (
             !this.id ||
             !this.name ||
             !this.categoryId ||
             !this.strategyLoader ||
-            !this.viewLoader
+            (!this.viewLoader && !this.eagerView)
         ) {
             throw new Error(`Incomplete MethodDefinition configuration`);
         }
@@ -69,7 +79,7 @@ export class MethodDefinitionBuilder {
             name: this.name,
             categoryId: this.categoryId,
             getStrategy: this.strategyLoader,
-            view: defineAsyncComponent(this.viewLoader),
+            view: this.eagerView ?? defineAsyncComponent(this.viewLoader),
         };
     }
 }

@@ -6,8 +6,10 @@ import vueDevTools from "vite-plugin-vue-devtools";
 
 import tailwindcss from "@tailwindcss/vite";
 
+import { cloudflare } from "@cloudflare/vite-plugin";
+
 export default defineConfig({
-    plugins: [tailwindcss(), vue(), vueDevTools()],
+    plugins: [cloudflare(), tailwindcss(), vue(), vueDevTools()],
     resolve: {
         alias: {
             "@": fileURLToPath(new URL("./src", import.meta.url)),

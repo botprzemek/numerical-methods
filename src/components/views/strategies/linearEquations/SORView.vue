@@ -6,6 +6,6 @@ import IterativeLinearSolverView from "@/components/views/strategies/linearEquat
     <IterativeLinearSolverView
         :is-sor="true"
         :default-omega="1.25"
-        solution-title="Rozwiązanie metodą nadrelaksacji (SOR)"
+        :skeleton-iterations="10"
     />
 </template>

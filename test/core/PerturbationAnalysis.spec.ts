@@ -1,7 +1,9 @@
 import { expect } from "chai";
 import {
+    analyzeIterativeErrorBounds,
     analyzePerturbation,
     computeConditionNumber,
+    computeIterationMatrixG,
     invertMatrix,
     matrixNorm,
     solveLinearSystem,
@@ -185,6 +187,66 @@ describe("PerturbationAnalysis", () => {
                 deltaB: [0.01, 0],
             });
             expect("error" in res).to.equal(true);
+        });
+    });
+
+    describe("analyzeIterativeErrorBounds() (Tw. 13 & Tw. 18)", () => {
+        it("should satisfy Tw. 13 lower and upper bounds and Tw. 18 upper bound for Jacobi", () => {
+            // Przykład 5 z podręcznika: 4x - y = 2, -x + 4y - z = 6, -y - 4z = 2
+            const A = [
+                [4, -1, 0],
+                [-1, 4, -1],
+                [0, -1, -4],
+            ];
+            const b = [2, 6, 2];
+            const xPrev = [0, 0, 0];
+            const xApprox = [0.5, 1.5, -0.5];
+
+            const G = computeIterationMatrixG(A, "jacobi");
+            expect(G).to.not.be.null;
+            expect(matrixNorm(G!, "inf")).to.be.closeTo(0.5, 1e-12);
+
+            const res = analyzeIterativeErrorBounds({
+                A,
+                b,
+                xApprox,
+                xPrev,
+                method: "jacobi",
+                normType: "inf",
+            });
+            expect("error" in res).to.equal(false);
+            if ("error" in res) return;
+
+            expect(res.actualRelError).to.be.a("number");
+            expect(res.tw13RelLower!).to.be.at.most(
+                res.actualRelError! + 1e-12,
+            );
+            expect(res.actualRelError!).to.be.at.most(
+                res.tw13RelUpper! + 1e-12,
+            );
+
+            expect(res.tw18Applicable).to.equal(true);
+            expect(res.actualAbsError!).to.be.at.most(
+                res.tw18AbsUpper! + 1e-12,
+            );
+        });
+
+        it("should match Gauss-Seidel and SOR(ω=1) iteration matrices G", () => {
+            const A = [
+                [3, -1, 1],
+                [1, -4, 1],
+                [0, -1, -2],
+            ];
+            const gGS = computeIterationMatrixG(A, "gauss-seidel");
+            const gSOR1 = computeIterationMatrixG(A, "sor", 1);
+
+            expect(gGS).to.not.be.null;
+            expect(gSOR1).to.not.be.null;
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    expect(gSOR1![i]![j]!).to.be.closeTo(gGS![i]![j]!, 1e-12);
+                }
+            }
         });
     });
 });

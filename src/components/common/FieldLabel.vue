@@ -1,5 +1,11 @@
+<script setup lang="ts">
+defineProps<{
+    noMargin?: boolean;
+}>();
+</script>
+
 <template>
-    <label class="mb-2 block text-sm">
+    <label :class="['text-analog-dark block text-sm', noMargin ? '' : 'mb-2']">
         <slot />
     </label>
 </template>

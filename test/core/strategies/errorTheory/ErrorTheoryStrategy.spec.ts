@@ -80,8 +80,8 @@ describe("ErrorTheoryStrategy", () => {
 
             const item = result.iterations![0];
             expect(item.bb).to.equal(0.5);
-            expect(item.bw).to.equal(0);
-            expect(item.bp).to.equal("0.00%");
+            expect(item.bw).to.equal(null);
+            expect(item.bp).to.equal("—");
             expect(item.bpRaw).to.equal(0);
         });
 

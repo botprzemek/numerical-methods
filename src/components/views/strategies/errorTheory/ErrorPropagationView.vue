@@ -1,123 +1,80 @@
 <script setup lang="ts">
-import {
-    Chart as ChartJS,
-    CategoryScale,
-    LinearScale,
-    BarElement,
-    Title,
-    Tooltip,
-    Legend,
-} from "chart.js";
-import { ref, watch, onMounted, onUnmounted, nextTick } from "vue";
-import { Bar } from "vue-chartjs";
-import Card from "@/components/common/Card.vue";
+import { ref } from "vue";
+import Chart from "@/components/common/Chart.vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormButton from "@/components/common/FormButton.vue";
 import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
+import MetricCard from "@/components/common/MetricCard.vue";
 import RowControls from "@/components/common/RowControls.vue";
-import SkeletonLoader from "@/components/common/Skeleton.vue";
-import { useMethods } from "@/composables/useMethods";
-import type { ErrorPropagationStrategy } from "@/core/strategies/errorTheory/ErrorPropagation";
-import {
-    isCalculationError,
-    type CalculationResult,
-    type ErrorPropagationIteration,
-} from "@/types";
-
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    BarElement,
-    Title,
-    Tooltip,
-    Legend,
-);
-
-const { getActive } = useMethods();
+import Table from "@/components/common/Table.vue";
+import TableHeader from "@/components/common/TableHeader.vue";
+import TableRow from "@/components/common/TableRow.vue";
+import { useDynamicList } from "@/composables/useDynamicList";
+import { useMethodCalculation } from "@/composables/useMethodCalculation";
+import type { ErrorPropagationStrategy } from "@/core/methods/errorTheory/ErrorPropagation";
+import type { VariableItem } from "@/types";
 
 const expression = ref("x * y^2");
-const variables = ref([
-    { name: "x", value: 2, delta: 0.01 },
-    { name: "y", value: 3, delta: 0.05 },
-]);
+let triggerCalc = () => {};
 
-const result = ref<CalculationResult<
-    ErrorPropagationIteration,
-    {},
-    "bar"
-> | null>(null);
-const error = ref<string | null>(null);
-const isLoading = ref(true);
-let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-const calculate = async () => {
-    try {
-        const strategy = await getActive<ErrorPropagationStrategy>();
-        if (strategy) {
-            const res = strategy.execute({
-                expression: expression.value,
-                variables: variables.value,
-            });
-            if (isCalculationError(res)) {
-                error.value = res.error;
-                result.value = null;
-            } else {
-                error.value = null;
-                result.value = res;
-            }
-            await nextTick();
-        }
-    } finally {
-        isLoading.value = false;
-    }
-};
-
-const triggerImmediateCalculation = () => {
-    if (debounceTimer) {
-        clearTimeout(debounceTimer);
-        debounceTimer = null;
-    }
-    calculate();
-};
-
-const addVariable = () => {
-    const nextChar = String.fromCharCode(120 + variables.value.length);
-    const name =
-        variables.value.length < 3
-            ? nextChar
-            : `v${variables.value.length + 1}`;
-    variables.value.push({ name, value: 1, delta: 0.01 });
-    triggerImmediateCalculation();
-};
-
-const removeVariable = (index: number) => {
-    variables.value.splice(index, 1);
-    triggerImmediateCalculation();
-};
-
-onMounted(() => {
-    calculate();
-});
-
-watch(
-    [expression, variables],
-    () => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            calculate();
-        }, 300);
+const {
+    items: variables,
+    add: addVariable,
+    remove: removeVariable,
+} = useDynamicList<VariableItem>(
+    [
+        { name: "x", value: 2, delta: 0.01 },
+        { name: "y", value: 3, delta: 0.05 },
+    ],
+    (items) => {
+        const nextChar = String.fromCharCode(120 + items.length);
+        const name = items.length < 3 ? nextChar : `v${items.length + 1}`;
+        return { name, value: 1, delta: 0.01 };
     },
-    { deep: true },
+    {
+        onChange: () => triggerCalc(),
+    },
 );
 
-onUnmounted(() => {
-    if (debounceTimer) clearTimeout(debounceTimer);
-});
+const { result, error, isLoading, triggerImmediateCalculation } =
+    useMethodCalculation<ErrorPropagationStrategy>(
+        () => ({
+            expression: expression.value,
+            variables: variables.value,
+        }),
+        [expression, variables],
+        {
+            placeholderResult: () => ({
+                value: "0.0000",
+                errorEstimate: 0,
+                iterations: variables.value.map((v) => ({
+                    step: v.name,
+                    val: v.value,
+                    delta: v.delta,
+                    deriv: "0.00000",
+                    contribution: "0.00000",
+                })),
+                chartData: {
+                    data: {
+                        labels: variables.value.map((v) => `Δ${v.name}`),
+                        datasets: [
+                            {
+                                label: "Udział zmiennej w błędzie całkowitym",
+                                data: variables.value.map(() => 0),
+                            },
+                        ],
+                    },
+                },
+            }),
+        },
+    );
+
+triggerCalc = triggerImmediateCalculation;
 </script>
 
 <template>
-    <Method :loading="isLoading">
+    <Method :loading="isLoading" :error="error">
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -135,156 +92,111 @@ onUnmounted(() => {
 
                     <div class="space-y-2">
                         <div
-                            class="text-analog-dark/60 flex gap-2 text-xs font-semibold"
+                            class="text-analog-gray flex gap-2 text-xs font-semibold"
                         >
-                            <span class="w-24">Nazwa</span>
-                            <span class="flex-1">Wartość</span>
-                            <span class="flex-1">Błąd (Δ)</span>
-                            <span class="w-10"></span>
+                            <span class="w-16 shrink-0 sm:w-24">Nazwa</span>
+                            <span class="min-w-0 flex-1">Wartość</span>
+                            <span class="min-w-0 flex-1">Błąd (Δ)</span>
+                            <span class="w-10 shrink-0"></span>
                         </div>
 
-                        <div
-                            v-for="(v, index) in variables"
-                            :key="index"
-                            class="flex items-center gap-2"
+                        <TransitionGroup
+                            name="list"
+                            tag="div"
+                            class="relative z-0 space-y-2"
                         >
-                            <FormInput
-                                type="text"
-                                v-model="v.name"
-                                class="w-24"
-                            />
-                            <FormInput
-                                type="number"
-                                v-model="v.value"
-                                class="flex-1"
-                            />
-                            <FormInput
-                                type="number"
-                                v-model="v.delta"
-                                class="flex-1"
-                            />
+                            <div v-for="(v, index) in variables" :key="index">
+                                <div
+                                    class="flex min-h-0 items-center gap-2 overflow-hidden"
+                                >
+                                    <FormInput
+                                        type="text"
+                                        aria-label="Nazwa zmiennej"
+                                        v-model="v.name"
+                                        class="w-16 shrink-0 sm:w-24"
+                                    />
+                                    <FormInput
+                                        type="number"
+                                        aria-label="Wartość zmiennej"
+                                        v-model="v.value"
+                                        class="min-w-0 flex-1"
+                                    />
+                                    <FormInput
+                                        type="number"
+                                        aria-label="Błąd bezwzględny zmiennej"
+                                        v-model="v.delta"
+                                        class="min-w-0 flex-1"
+                                    />
 
-                            <RowControls
-                                :movable="false"
-                                @remove="removeVariable(index)"
-                            />
-                        </div>
+                                    <RowControls
+                                        :movable="false"
+                                        @remove="removeVariable(index)"
+                                    />
+                                </div>
+                            </div>
 
-                        <FormButton @click="addVariable">
-                            Dodaj zmienną
-                        </FormButton>
+                            <FormButton key="add-var-btn" @click="addVariable">
+                                Dodaj zmienną
+                            </FormButton>
+                        </TransitionGroup>
                     </div>
                 </div>
             </div>
         </template>
 
         <template #solution>
-            <div v-if="isLoading" class="space-y-4">
-                <SkeletonLoader type="chart" />
-                <SkeletonLoader type="table" :rows="3" />
-            </div>
-
-            <div v-else-if="error" class="text-sm font-medium text-rose-600">
-                {{ error }}
-            </div>
-            <template v-else-if="result">
+            <template v-if="result">
                 <div class="mb-4 grid grid-cols-2 gap-4">
-                    <div
-                        class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
-                    >
-                        <span class="text-analog-gray block text-xs">
-                            Wartość wyliczona f
-                        </span>
-                        <span class="text-analog-dark text-xl font-bold">
+                    <MetricCard>
+                        <template #label>Wartość wyliczona f</template>
+                        <span class="text-analog-dark">
                             {{ result.value }}
                         </span>
-                    </div>
-                    <div
-                        v-if="result.errorEstimate !== undefined"
-                        class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
-                    >
-                        <span class="text-analog-orange-dark block text-xs">
+                    </MetricCard>
+                    <MetricCard v-if="result.errorEstimate !== undefined">
+                        <template #label>
                             Szacowany Błąd Maksymalny (Δf)
-                        </span>
-                        <span class="text-analog-orange-dark text-xl font-bold">
+                        </template>
+                        <span class="text-analog-orange-dark">
                             ± {{ result.errorEstimate }}
                         </span>
-                    </div>
+                    </MetricCard>
                 </div>
 
-                <div
+                <Chart
                     v-if="result.chartData && result.chartData.data"
-                    class="border-analog-dark/20 bg-analog-paper-light rounded-lg border p-4"
-                >
-                    <div class="h-64">
-                        <Bar
-                            :data="result.chartData.data"
-                            :options="result.chartData.options"
-                        />
-                    </div>
-                </div>
+                    type="bar"
+                    :data="result.chartData.data"
+                    :options="result.chartData.options"
+                />
 
-                <div
-                    v-if="result.iterations && result.iterations.length"
-                    class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border"
-                >
-                    <table
-                        class="min-w-full text-left text-xs whitespace-nowrap"
-                    >
-                        <thead
-                            class="border-analog-gray-light bg-analog-bg text-analog-dark border-b"
-                        >
-                            <tr>
-                                <th class="px-4 py-3 font-semibold">Zmienna</th>
-                                <th class="px-4 py-3 font-semibold">
-                                    Wartość nominalna
-                                </th>
-                                <th class="px-4 py-3 font-semibold">
-                                    Niepewność Δ
-                                </th>
-                                <th
-                                    class="text-analog-dark px-4 py-3 font-semibold"
-                                >
-                                    Pochodna cząstkowa (∂f/∂x)
-                                </th>
-                                <th
-                                    class="text-analog-orange px-4 py-3 font-semibold"
-                                >
-                                    Udział
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody
-                            class="divide-analog-dark/15 bg-analog-paper-light divide-y"
-                        >
-                            <tr
-                                v-for="row in result.iterations"
-                                :key="row.step"
-                                class="hover:bg-analog-olive/10 transition-colors"
-                            >
-                                <td
-                                    class="text-analog-dark px-4 py-2.5 font-bold"
-                                >
-                                    {{ row.step }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.val }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.delta }}
-                                </td>
-                                <td class="text-analog-dark px-4 py-2.5">
-                                    {{ row.deriv }}
-                                </td>
-                                <td
-                                    class="text-analog-orange px-4 py-2.5 font-bold"
-                                >
-                                    {{ row.contribution }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <Table v-if="result.iterations && result.iterations.length">
+                    <template #header>
+                        <TableHeader>Zmienna</TableHeader>
+                        <TableHeader>Wartość nominalna</TableHeader>
+                        <TableHeader>Niepewność Δ</TableHeader>
+                        <TableHeader>Pochodna cząstkowa (∂f/∂x)</TableHeader>
+                        <TableHeader>Udział</TableHeader>
+                    </template>
+
+                    <TableRow v-for="row in result.iterations" :key="row.step">
+                        <td class="text-analog-dark px-4 py-2.5">
+                            {{ row.step }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.val }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.delta }}
+                        </td>
+                        <td class="text-analog-gray px-4 py-2.5">
+                            {{ row.deriv }}
+                        </td>
+                        <td class="text-analog-orange-dark px-4 py-2.5">
+                            {{ row.contribution }}
+                        </td>
+                    </TableRow>
+                </Table>
             </template>
         </template>
     </Method>

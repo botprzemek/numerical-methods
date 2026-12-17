@@ -1,28 +1,35 @@
 import { ref, computed, markRaw } from "vue";
+import ErrorAbsRelView from "@/components/views/strategies/errorTheory/ErrorAbsRelView.vue";
 import { MethodDefinitionBuilder } from "@/core/MethodDefinition";
-import type { MethodCategory, MethodDefinition, MethodStrategy } from "@/types";
+import { ErrorTheoryStrategy } from "@/core/methods/errorTheory/ErrorTheory";
+import type { MethodDefinition, MethodStrategy } from "@/types";
 
 const CATEGORY_METADATA = [
     { id: "errorTheory", title: "Teoria błędów", enabled: true },
     { id: "linearEquations", title: "Układy równań liniowych", enabled: true },
     { id: "nonLinearEquations", title: "Równania nieliniowe", enabled: false },
-    { id: "interpolation", title: "Interpolacja", enabled: false },
-    { id: "approximation", title: "Aproksymacja", enabled: false },
-    {
-        id: "numericalDifferentiation",
-        title: "Różniczkowanie numeryczne",
-        enabled: false,
-    },
-    {
-        id: "numericalIntegration",
-        title: "Całkowanie numeryczne",
-        enabled: false,
-    },
-    {
-        id: "ordinaryDifferentialEquations",
-        title: "Równania różniczkowe zwyczajne",
-        enabled: false,
-    },
+    // { id: "interpolation", title: "Interpolacja", enabled: false },
+    // { id: "approximation", title: "Aproksymacja", enabled: false },
+    // {
+    //     id: "numericalIntegration",
+    //     title: "Całkowanie numeryczne",
+    //     enabled: false,
+    // },
+    // {
+    //     id: "numericalDifferentiation",
+    //     title: "Różniczkowanie numeryczne",
+    //     enabled: false,
+    // },
+    // {
+    //     id: "ordinaryDifferentialEquations",
+    //     title: "Równania różniczkowe zwyczajne",
+    //     enabled: false,
+    // },
+    // {
+    //     id: "otherTopics",
+    //     title: "Pozostałe zagadnienia",
+    //     enabled: false,
+    // },
 ];
 
 const ENABLED_CATEGORIES = new Set(
@@ -44,13 +51,25 @@ const define = (
         .withViewPath(view)
         .build();
 
+const DISABLED_METHODS = new Set<string>();
+
+const dummy = (
+    id: string,
+    name: string,
+    categoryId: string,
+): MethodDefinition => {
+    DISABLED_METHODS.add(id);
+    return define(id, name, categoryId, "");
+};
+
 const ALL_METHOD_DEFINITIONS: MethodDefinition[] = [
-    define(
-        "abs-rel-error",
-        "Błąd bezwzględny i względny",
-        "errorTheory",
-        "ErrorTheory",
-    ),
+    MethodDefinitionBuilder.create()
+        .withId("abs-rel-error")
+        .withName("Błąd bezwzględny i względny")
+        .inCategory("errorTheory")
+        .withStrategy(async () => ErrorTheoryStrategy)
+        .withEagerView(ErrorAbsRelView)
+        .build(),
     define(
         "error-propagation",
         "Propagacja błędów",
@@ -152,6 +171,108 @@ const ALL_METHOD_DEFINITIONS: MethodDefinition[] = [
         "ordinaryDifferentialEquations",
         "RK4",
     ),
+
+    dummy("significant-digits", "Cyfry znaczące i dokładne", "errorTheory"),
+    dummy("arithmetic-errors", "Błędy operacji arytmetycznych", "errorTheory"),
+    dummy(
+        "function-value-errors",
+        "Błędy obliczania wartości funkcji",
+        "errorTheory",
+    ),
+
+    dummy("cramer-rules", "Wzory Cramera", "linearEquations"),
+    dummy("jordan-method", "Metoda Jordana", "linearEquations"),
+    dummy("cholesky-method", "Metoda Choleskiego", "linearEquations"),
+    dummy(
+        "ill-conditioned-matrices",
+        "Macierze źle uwarunkowane",
+        "linearEquations",
+    ),
+
+    dummy("interpolation-error", "Błąd interpolacji", "interpolation"),
+    dummy(
+        "chebyshev-polynomials",
+        "Wielomiany Czebyszewa i dobór węzłów",
+        "interpolation",
+    ),
+    dummy("aitken", "Aitken", "interpolation"),
+    dummy("inverse-interpolation", "Interpolacja odwrotna", "interpolation"),
+    dummy("hermite", "Hermite", "interpolation"),
+    dummy("splines", "Funkcje sklejane", "interpolation"),
+    dummy(
+        "trigonometric-interpolation",
+        "Interpolacja trygonometryczna",
+        "interpolation",
+    ),
+    dummy("goertzel-reinsch", "Goertzel i Reinsch", "interpolation"),
+    dummy("fft", "FFT", "interpolation"),
+    dummy(
+        "rational-interpolation-thiele",
+        "Interpolacja wymierna, wzór Thielego",
+        "interpolation",
+    ),
+
+    dummy("basis-functions", "Funkcje bazowe", "approximation"),
+    dummy(
+        "gram-orthogonal-polynomials",
+        "Wielomiany ortogonalne Grama",
+        "approximation",
+    ),
+    dummy("uniform-approximation", "Aproksymacja jednostajna", "approximation"),
+
+    dummy(
+        "root-localization",
+        "Lokalizacja pierwiastków",
+        "nonLinearEquations",
+    ),
+    dummy("secant-method", "Metoda siecznych", "nonLinearEquations"),
+    dummy(
+        "fixed-point-iteration",
+        "Iteracja prosta x=Phi(x)",
+        "nonLinearEquations",
+    ),
+
+    dummy(
+        "composite-quadratures",
+        "Kwadratury złożone",
+        "numericalIntegration",
+    ),
+    dummy(
+        "monte-carlo-integration",
+        "Monte Carlo dla całek wielokrotnych",
+        "numericalIntegration",
+    ),
+
+    dummy(
+        "lagrange-newton-diff-formulas",
+        "Wzory oparte na interpolacji Lagrange'a i Newtona",
+        "numericalDifferentiation",
+    ),
+    dummy(
+        "differentiation-error-analysis",
+        "Analiza błędu różniczkowania",
+        "numericalDifferentiation",
+    ),
+
+    dummy(
+        "initial-value-problem",
+        "Zagadnienie początkowe",
+        "ordinaryDifferentialEquations",
+    ),
+
+    dummy("function-evaluation", "Obliczanie wartości funkcji", "otherTopics"),
+    dummy(
+        "operational-calculus",
+        "Elementy rachunku operatorowego",
+        "otherTopics",
+    ),
+    dummy("numerical-optimization", "Optymalizacja numeryczna", "otherTopics"),
+    dummy("numerical-modeling", "Modelowanie numeryczne", "otherTopics"),
+    dummy(
+        "algorithm-complexity",
+        "Złożoność obliczeniowa algorytmów",
+        "otherTopics",
+    ),
 ];
 
 const METHOD_DEFINITIONS: Record<string, MethodDefinition> = Object.fromEntries(
@@ -164,15 +285,22 @@ const selectedId = ref<string | null>("abs-rel-error");
 const strategyCache = new Map<string, MethodStrategy<any, any, any, any>>();
 
 export function useMethods() {
-    const categories = computed<MethodCategory[]>(() =>
-        CATEGORY_METADATA.filter((cat) => cat.enabled).map(({ ...cat }) => ({
+    const categories = computed(() =>
+        CATEGORY_METADATA.map((cat) => ({
             ...cat,
-            methods: Object.values(METHOD_DEFINITIONS)
-                .filter((m) => m.categoryId === cat.id)
-                .map((m) => ({
-                    id: m.id,
-                    name: m.name,
-                })),
+            disabled: !cat.enabled,
+            methods: cat.enabled
+                ? Object.values(METHOD_DEFINITIONS)
+                      .filter(
+                          (m) =>
+                              m.categoryId === cat.id &&
+                              !DISABLED_METHODS.has(m.id),
+                      )
+                      .map((m) => ({
+                          id: m.id,
+                          name: m.name,
+                      }))
+                : [],
         })),
     );
 
