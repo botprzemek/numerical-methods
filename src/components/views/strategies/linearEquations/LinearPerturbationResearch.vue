@@ -97,7 +97,6 @@ const applyRandomDelta = () => {
 
 const resetPerturbations = () => {
     const n = props.matrixA.length;
-
     deltaA.value = createZeroMatrix(n);
     deltaB.value = new Array<number>(n).fill(0);
 };

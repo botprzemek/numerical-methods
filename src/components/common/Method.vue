@@ -30,7 +30,9 @@ defineProps<{
                 :aria-hidden="loading || undefined"
                 :class="[
                     'solution-content space-y-4',
-                    loading ? 'is-skeleton pointer-events-none select-none' : '',
+                    loading
+                        ? 'is-skeleton pointer-events-none select-none'
+                        : '',
                 ]"
             >
                 <slot name="solution" />

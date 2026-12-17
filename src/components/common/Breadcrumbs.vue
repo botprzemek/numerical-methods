@@ -6,7 +6,9 @@ const { categories, activeCategory, current } = useMethods();
 
 const currentLabel = computed(() => {
     if (!current.value) return "";
-    const cat = categories.value.find((c) => c.id === current.value?.categoryId);
+    const cat = categories.value.find(
+        (c) => c.id === current.value?.categoryId,
+    );
     const idx = cat?.methods.findIndex((m) => m.id === current.value?.id) ?? -1;
     return idx >= 0 ? `${idx + 1}. ${current.value.name}` : current.value.name;
 });

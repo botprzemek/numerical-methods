@@ -218,11 +218,17 @@ describe("PerturbationAnalysis", () => {
             if ("error" in res) return;
 
             expect(res.actualRelError).to.be.a("number");
-            expect(res.tw13RelLower!).to.be.at.most(res.actualRelError! + 1e-12);
-            expect(res.actualRelError!).to.be.at.most(res.tw13RelUpper! + 1e-12);
+            expect(res.tw13RelLower!).to.be.at.most(
+                res.actualRelError! + 1e-12,
+            );
+            expect(res.actualRelError!).to.be.at.most(
+                res.tw13RelUpper! + 1e-12,
+            );
 
             expect(res.tw18Applicable).to.equal(true);
-            expect(res.actualAbsError!).to.be.at.most(res.tw18AbsUpper! + 1e-12);
+            expect(res.actualAbsError!).to.be.at.most(
+                res.tw18AbsUpper! + 1e-12,
+            );
         });
 
         it("should match Gauss-Seidel and SOR(ω=1) iteration matrices G", () => {
