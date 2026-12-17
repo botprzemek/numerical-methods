@@ -1,5 +1,5 @@
 <template>
-    <tr class="hover:bg-analog-paper/50 transition-colors">
+    <tr class="odd:bg-analog-paper/50">
         <slot />
     </tr>
 </template>

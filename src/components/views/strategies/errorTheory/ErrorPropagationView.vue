@@ -7,13 +7,12 @@ import FormInput from "@/components/common/FormInput.vue";
 import Method from "@/components/common/Method.vue";
 import MetricCard from "@/components/common/MetricCard.vue";
 import RowControls from "@/components/common/RowControls.vue";
-import SkeletonLoader from "@/components/common/Skeleton.vue";
 import Table from "@/components/common/Table.vue";
 import TableHeader from "@/components/common/TableHeader.vue";
 import TableRow from "@/components/common/TableRow.vue";
 import { useDynamicList } from "@/composables/useDynamicList";
 import { useMethodCalculation } from "@/composables/useMethodCalculation";
-import type { ErrorPropagationStrategy } from "@/core/strategies/errorTheory/ErrorPropagation";
+import type { ErrorPropagationStrategy } from "@/core/methods/errorTheory/ErrorPropagation";
 import type { VariableItem } from "@/types";
 
 const expression = ref("x * y^2");
@@ -45,17 +44,37 @@ const { result, error, isLoading, triggerImmediateCalculation } =
             variables: variables.value,
         }),
         [expression, variables],
+        {
+            placeholderResult: () => ({
+                value: "0.0000",
+                errorEstimate: 0,
+                iterations: variables.value.map((v) => ({
+                    step: v.name,
+                    val: v.value,
+                    delta: v.delta,
+                    deriv: "0.00000",
+                    contribution: "0.00000",
+                })),
+                chartData: {
+                    data: {
+                        labels: variables.value.map((v) => `Δ${v.name}`),
+                        datasets: [
+                            {
+                                label: "Udział zmiennej w błędzie całkowitym",
+                                data: variables.value.map(() => 0),
+                            },
+                        ],
+                    },
+                },
+            }),
+        },
     );
 
 triggerCalc = triggerImmediateCalculation;
 </script>
 
 <template>
-    <Method
-        :loading="isLoading"
-        :error="error"
-        solution-title="Wyniki propagacji błędów"
-    >
+    <Method :loading="isLoading" :error="error">
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -84,33 +103,36 @@ triggerCalc = triggerImmediateCalculation;
                         <TransitionGroup
                             name="list"
                             tag="div"
-                            class="relative space-y-2"
+                            class="relative z-0 space-y-2"
                         >
-                            <div
-                                v-for="(v, index) in variables"
-                                :key="index"
-                                class="flex items-center gap-2"
-                            >
-                                <FormInput
-                                    type="text"
-                                    v-model="v.name"
-                                    class="w-16 shrink-0 sm:w-24"
-                                />
-                                <FormInput
-                                    type="number"
-                                    v-model="v.value"
-                                    class="min-w-0 flex-1"
-                                />
-                                <FormInput
-                                    type="number"
-                                    v-model="v.delta"
-                                    class="min-w-0 flex-1"
-                                />
+                            <div v-for="(v, index) in variables" :key="index">
+                                <div
+                                    class="flex min-h-0 items-center gap-2 overflow-hidden"
+                                >
+                                    <FormInput
+                                        type="text"
+                                        aria-label="Nazwa zmiennej"
+                                        v-model="v.name"
+                                        class="w-16 shrink-0 sm:w-24"
+                                    />
+                                    <FormInput
+                                        type="number"
+                                        aria-label="Wartość zmiennej"
+                                        v-model="v.value"
+                                        class="min-w-0 flex-1"
+                                    />
+                                    <FormInput
+                                        type="number"
+                                        aria-label="Błąd bezwzględny zmiennej"
+                                        v-model="v.delta"
+                                        class="min-w-0 flex-1"
+                                    />
 
-                                <RowControls
-                                    :movable="false"
-                                    @remove="removeVariable(index)"
-                                />
+                                    <RowControls
+                                        :movable="false"
+                                        @remove="removeVariable(index)"
+                                    />
+                                </div>
                             </div>
 
                             <FormButton key="add-var-btn" @click="addVariable">
@@ -123,16 +145,11 @@ triggerCalc = triggerImmediateCalculation;
         </template>
 
         <template #solution>
-            <div v-if="isLoading" class="space-y-4">
-                <SkeletonLoader type="chart" />
-                <SkeletonLoader type="table" :rows="3" />
-            </div>
-
-            <template v-else-if="result">
+            <template v-if="result">
                 <div class="mb-4 grid grid-cols-2 gap-4">
                     <MetricCard>
                         <template #label>Wartość wyliczona f</template>
-                        <span class="text-analog-dark text-xl font-bold">
+                        <span class="text-analog-dark">
                             {{ result.value }}
                         </span>
                     </MetricCard>
@@ -140,7 +157,7 @@ triggerCalc = triggerImmediateCalculation;
                         <template #label>
                             Szacowany Błąd Maksymalny (Δf)
                         </template>
-                        <span class="text-analog-orange-dark text-xl font-bold">
+                        <span class="text-analog-orange-dark">
                             ± {{ result.errorEstimate }}
                         </span>
                     </MetricCard>

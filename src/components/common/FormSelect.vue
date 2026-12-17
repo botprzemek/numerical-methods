@@ -38,12 +38,20 @@ const onClickOutside = (event: MouseEvent) => {
     }
 };
 
+const onKeyDown = (event: KeyboardEvent) => {
+    if (isOpen.value && event.key === "Escape") {
+        isOpen.value = false;
+    }
+};
+
 onMounted(() => {
     document.addEventListener("click", onClickOutside);
+    document.addEventListener("keydown", onKeyDown);
 });
 
 onUnmounted(() => {
     document.removeEventListener("click", onClickOutside);
+    document.removeEventListener("keydown", onKeyDown);
 });
 </script>
 
@@ -51,14 +59,16 @@ onUnmounted(() => {
     <div ref="containerRef" class="relative w-full">
         <button
             type="button"
+            aria-haspopup="listbox"
             :aria-expanded="isOpen"
-            class="border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-gray focus:border-analog-dark flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 focus:outline-none"
+            class="border-analog-gray-light bg-analog-paper-light hover:text-analog-dark focus:text-analog-dark text-analog-gray flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors duration-150 focus:outline-none"
             @click="isOpen = !isOpen"
         >
             <span class="truncate">{{ selectedLabel }}</span>
             <Chevron
+                size-class="h-3.5 w-3.5"
                 :class="[
-                    'text-analog-gray h-3.5 w-3.5 shrink-0 transition-transform duration-150',
+                    'text-analog-gray shrink-0',
                     isOpen ? 'rotate-180' : '',
                 ]"
             />
@@ -68,7 +78,7 @@ onUnmounted(() => {
             <ul
                 v-if="isOpen"
                 role="listbox"
-                class="border-analog-gray-light bg-analog-paper-light absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border py-1 shadow-md"
+                class="border-analog-gray-light bg-analog-paper-light absolute z-30 mt-1 w-full overflow-y-auto rounded-lg border"
             >
                 <li
                     v-for="opt in options"
@@ -79,7 +89,7 @@ onUnmounted(() => {
                     <button
                         type="button"
                         :class="[
-                            'flex w-full items-center px-3 py-2 text-left text-xs font-semibold transition-colors',
+                            'flex w-full items-center px-3 py-2 text-left text-xs transition-colors',
                             opt.value === model
                                 ? 'bg-analog-orange text-white'
                                 : 'text-analog-dark hover:bg-analog-paper',

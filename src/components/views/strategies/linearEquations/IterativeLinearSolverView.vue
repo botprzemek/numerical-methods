@@ -7,32 +7,31 @@ import MatrixEditor from "@/components/common/MatrixEditor.vue";
 import Method from "@/components/common/Method.vue";
 import MetricCard from "@/components/common/MetricCard.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
-import SkeletonLoader from "@/components/common/Skeleton.vue";
 import Table from "@/components/common/Table.vue";
 import TableHeader from "@/components/common/TableHeader.vue";
 import TableRow from "@/components/common/TableRow.vue";
-import LinearPerturbationResearch, {
-    type PerturbedSolverCallback,
-} from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
+import IterativeErrorResearch from "@/components/views/strategies/linearEquations/IterativeErrorResearch.vue";
 import { useMethodCalculation } from "@/composables/useMethodCalculation";
 import { resizeSquareMatrix, resizeVector } from "@/core/MatrixUtils";
+import type { IterativeMethodType } from "@/core/PerturbationAnalysis";
 import type {
     IterativeLinearExtra,
     IterativeLinearStep,
     MethodStrategy,
 } from "@/types";
-import { isCalculationError } from "@/types";
 
 const props = withDefaults(
     defineProps<{
         isSor?: boolean;
         defaultOmega?: number;
         solutionTitle?: string;
+        skeletonIterations?: number;
     }>(),
     {
         isSor: false,
         defaultOmega: 1.25,
         solutionTitle: "Rozwiązanie i przebieg iteracji",
+        skeletonIterations: 12,
     },
 );
 
@@ -74,6 +73,40 @@ const { result, error, isLoading } = useMethodCalculation<
         onStrategyLoaded: (strategy) => {
             activeStrategy.value = strategy;
         },
+        placeholderResult: () => {
+            const n = matrixSize.value;
+            const kCount = props.skeletonIterations;
+            const zeroVec = new Array<number>(n).fill(0);
+            const dummyIterations = Array.from(
+                { length: kCount },
+                (_, idx) => ({
+                    iteration: idx + 1,
+                    values: zeroVec,
+                    diff: 0,
+                    residualNorm: 0,
+                }),
+            );
+            return {
+                value: zeroVec,
+                errorEstimate: 0,
+                converged: true,
+                totalIterations: kCount,
+                isDiagonallyDominant: true,
+                rowsReordered: false,
+                iterations: dummyIterations,
+                chartData: {
+                    data: {
+                        labels: dummyIterations.map(
+                            (it) => `k=${it.iteration}`,
+                        ),
+                        datasets: Array.from({ length: n }, (_, i) => ({
+                            label: `x${i + 1}`,
+                            data: dummyIterations.map(() => 0),
+                        })),
+                    },
+                },
+            };
+        },
     },
 );
 
@@ -84,41 +117,10 @@ const handleSizeChange = (newSize: number) => {
     vectorB.value = resizeVector(vectorB.value, size);
     initialGuess.value = resizeVector(initialGuess.value, size);
 };
-
-const solvePerturbedForResearch: PerturbedSolverCallback = (
-    perturbedA,
-    perturbedB,
-) => {
-    const strategy = activeStrategy.value;
-    if (!strategy) return null;
-
-    const params: Record<string, any> = {
-        matrixA: perturbedA,
-        vectorB: perturbedB,
-        initialGuess: initialGuess.value,
-        tolerance: tolerance.value,
-        maxIterations: maxIterations.value,
-    };
-    if (props.isSor) {
-        params.omega = omega.value;
-    }
-
-    const res = strategy.execute(params);
-    if (isCalculationError(res)) {
-        return { error: res.error };
-    }
-
-    const lastStep = res.iterations?.[res.iterations.length - 1];
-    const solution = lastStep ? lastStep.values : (res.value as number[]);
-    return {
-        solution,
-        iterations: res.totalIterations,
-    };
-};
 </script>
 
 <template>
-    <Method :loading="isLoading" :error="error" :solution-title="solutionTitle">
+    <Method :loading="isLoading" :error="error">
         <template #input>
             <div class="space-y-4">
                 <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -195,8 +197,7 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                                     class="w-28 text-center"
                                 />
                                 <span class="text-analog-gray text-[10px]">
-                                    x<sub>{{ idx + 1 }}</sub
-                                    ><sup>(0)</sup>
+                                    x<sub>{{ idx + 1 }}</sub><sup>(0)</sup>
                                 </span>
                             </div>
                             <span class="text-analog-gray-light select-none"
@@ -209,11 +210,7 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
         </template>
 
         <template #solution>
-            <div v-if="isLoading" class="space-y-4">
-                <SkeletonLoader type="table" :rows="4" />
-            </div>
-
-            <div v-else-if="result" class="space-y-4">
+            <div v-if="result" class="space-y-4">
                 <!-- Solutions badges -->
                 <div
                     class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
@@ -296,8 +293,7 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
                             :key="idx"
                             class="text-analog-orange-dark"
                         >
-                            x<sub>{{ idx + 1 }}</sub
-                            ><sup>(k)</sup>
+                            x<sub>{{ idx + 1 }}</sub><sup>(k)</sup>
                         </TableHeader>
                         <TableHeader>
                             ||x<sup>(k)</sup> - x<sup>(k-1)</sup>||<sub>∞</sub>
@@ -333,11 +329,28 @@ const solvePerturbedForResearch: PerturbedSolverCallback = (
         </template>
 
         <template #research>
-            <LinearPerturbationResearch
-                :matrix-a="matrixA"
-                :vector-b="vectorB"
-                :solve-perturbed="solvePerturbedForResearch"
-                :method-label="activeStrategy?.name"
+            <IterativeErrorResearch
+                v-if="!isLoading && result && activeStrategy"
+                :matrix-a="result.workA ?? matrixA"
+                :vector-b="result.workB ?? vectorB"
+                :x-approx="
+                    result.rawLastX ??
+                    (result.iterations && result.iterations.length > 0
+                        ? result.iterations[result.iterations.length - 1]!
+                              .values
+                        : Array.isArray(result.value)
+                          ? result.value
+                          : [])
+                "
+                :x-prev="
+                    result.rawPrevX ??
+                    (result.iterations && result.iterations.length > 1
+                        ? result.iterations[result.iterations.length - 2]!
+                              .values
+                        : initialGuess)
+                "
+                :method="activeStrategy.id as IterativeMethodType"
+                :omega="isSor ? omega : 1"
             />
         </template>
     </Method>

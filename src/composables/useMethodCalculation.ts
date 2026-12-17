@@ -1,4 +1,12 @@
-import { nextTick, onMounted, onUnmounted, ref, watch, type WatchSource } from "vue";
+import {
+    computed,
+    nextTick,
+    onMounted,
+    onUnmounted,
+    ref,
+    watch,
+    type WatchSource,
+} from "vue";
 import { useMethods } from "@/composables/useMethods";
 import {
     isCalculationError,
@@ -19,32 +27,62 @@ export function useMethodCalculation<
     options?: {
         debounceMs?: number;
         onStrategyLoaded?: (strategy: TStrategy) => void;
+        placeholderResult?: () => TResult;
     },
 ) {
     const { getActive } = useMethods();
 
-    const result = ref<TResult | null>(null);
+    const rawResult = ref<TResult | null>(null);
     const error = ref<string | null>(null);
     const isLoading = ref(true);
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let latestCalcId = 0;
+
+    const result = computed<TResult | null>(() => {
+        if (rawResult.value !== null) {
+            return rawResult.value;
+        }
+        if (isLoading.value && !error.value && options?.placeholderResult) {
+            return options.placeholderResult();
+        }
+        return null;
+    });
 
     const calculate = async () => {
+        const calcId = ++latestCalcId;
         try {
+            if (import.meta.env.DEV) {
+                await new Promise((resolve) => setTimeout(resolve, 600));
+            }
             const strategy = await getActive<TStrategy>();
+            if (calcId !== latestCalcId) return;
             if (strategy) {
                 options?.onStrategyLoaded?.(strategy);
                 const res = strategy.execute(getParams());
                 if (isCalculationError(res)) {
                     error.value = res.error;
-                    result.value = null;
+                    rawResult.value = null;
                 } else {
                     error.value = null;
-                    result.value = res as TResult;
+                    rawResult.value = res as TResult;
                 }
                 await nextTick();
             }
         } finally {
-            isLoading.value = false;
+            if (calcId === latestCalcId) {
+                if (
+                    isLoading.value &&
+                    typeof requestAnimationFrame === "function"
+                ) {
+                    requestAnimationFrame(() => {
+                        if (calcId === latestCalcId) {
+                            isLoading.value = false;
+                        }
+                    });
+                } else {
+                    isLoading.value = false;
+                }
+            }
         }
     };
 

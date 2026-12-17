@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CloseIcon from "@/components/icons/Close.vue";
+import DragHandleIcon from "@/components/icons/DragHandle.vue";
+
 withDefaults(
     defineProps<{
         movable?: boolean;
@@ -12,45 +15,21 @@ defineEmits<{
 </script>
 
 <template>
-    <div class="flex items-center justify-end gap-1">
-        <div
-            v-if="movable"
-            title="Przeciągnij, aby zmienić kolejność"
-            class="text-analog-gray hover:text-analog-dark cursor-grab duration-150 active:cursor-grabbing"
-        >
-            <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-            >
-                <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M4 9h16M4 15h16"
-                />
-            </svg>
-        </div>
-        <button
-            type="button"
-            title="Usuń"
-            class="text-analog-gray hover:text-analog-dark transition duration-150"
-            @click="$emit('remove')"
-        >
-            <svg
-                class="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-            >
-                <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M6 18L18 6M6 6l12 12"
-                />
-            </svg>
-        </button>
+    <div
+        v-if="movable"
+        title="Przeciągnij, aby zmienić kolejność"
+        aria-label="Przeciągnij, aby zmienić kolejność"
+        class="text-analog-dark/40 hover:text-analog-orange flex cursor-grab items-center justify-center transition-colors duration-150 active:cursor-grabbing"
+    >
+        <DragHandleIcon />
     </div>
+    <button
+        type="button"
+        title="Usuń"
+        aria-label="Usuń wiersz"
+        class="text-analog-dark/40 hover:text-analog-orange-dark flex items-center justify-center transition-colors duration-150"
+        @click="$emit('remove')"
+    >
+        <CloseIcon />
+    </button>
 </template>

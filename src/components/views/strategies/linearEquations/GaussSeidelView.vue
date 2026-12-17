@@ -3,8 +3,5 @@ import IterativeLinearSolverView from "@/components/views/strategies/linearEquat
 </script>
 
 <template>
-    <IterativeLinearSolverView
-        :is-sor="false"
-        solution-title="Rozwiązanie metodą Gaussa-Seidla"
-    />
+    <IterativeLinearSolverView :is-sor="false" :skeleton-iterations="8" />
 </template>

@@ -8,31 +8,38 @@ defineProps<{
 
 <template>
     <section
-        class="bg-analog-paper border-analog-gray-light space-y-4 rounded-xl border p-4 transition-[opacity,width,height] duration-200 ease-out"
+        class="border-analog-gray-light bg-analog-paper space-y-4 rounded-xl border p-4 transition-[opacity,width,height] duration-200 ease-out"
     >
-        <section
+        <header
             v-if="title || $slots.title"
-            class="flex items-center justify-between"
+            :class="[
+                'grid items-center gap-2',
+                $slots['header-actions']
+                    ? 'grid-cols-1 sm:grid-cols-[1fr_1fr]'
+                    : 'grid-cols-1',
+            ]"
         >
             <slot name="title">
-                <h3 class="text-analog-dark text-sm font-bold">
+                <h2 class="text-analog-dark text-xl">
                     {{ title }}
-                </h3>
+                </h2>
             </slot>
             <slot name="header-actions" />
-        </section>
+        </header>
 
-        <section
+        <div
             v-if="isLoading"
+            role="status"
+            aria-live="polite"
             class="border-analog-gray flex h-64 animate-pulse items-center justify-center rounded-lg border"
         >
-            <span class="text-analog-gray text-xs font-semibold uppercase">
+            <p class="text-analog-gray text-xs font-semibold uppercase">
                 {{ loadingText || "Obliczanie wyników..." }}
-            </span>
-        </section>
+            </p>
+        </div>
 
-        <section v-else class="space-y-4">
+        <div v-else class="space-y-4">
             <slot />
-        </section>
+        </div>
     </section>
 </template>

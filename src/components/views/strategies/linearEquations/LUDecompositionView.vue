@@ -7,13 +7,12 @@ import MatrixEditor from "@/components/common/MatrixEditor.vue";
 import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
 import RowControls from "@/components/common/RowControls.vue";
-import SkeletonLoader from "@/components/common/Skeleton.vue";
 import LinearPerturbationResearch from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
 import { useDynamicList } from "@/composables/useDynamicList";
 import { useMethodCalculation } from "@/composables/useMethodCalculation";
 import { formatValue } from "@/core/FormatUtils";
 import { resizeSquareMatrix, resizeVector } from "@/core/MatrixUtils";
-import type { LUDecompositionStrategy } from "@/core/strategies/linearEquations/LUDecomposition";
+import type { LUDecompositionStrategy } from "@/core/methods/linearEquations/LUDecomposition";
 import type { LUDecompositionIteration, LUSolveResult } from "@/types";
 
 const matrixSize = ref(3);
@@ -44,6 +43,31 @@ const { result, error, isLoading } =
             vectorsB: vectorsB.value,
         }),
         [matrixA, vectorsB],
+        {
+            placeholderResult: () => {
+                const n = matrixSize.value;
+                const zeroMatrix = Array.from({ length: n }, () =>
+                    new Array<number>(n).fill(0),
+                );
+                const zeroVec = new Array<number>(n).fill(0);
+                return {
+                    value: vectorsB.value.map(() => zeroVec),
+                    iterations: [
+                        {
+                            P: zeroMatrix,
+                            L: zeroMatrix,
+                            U: zeroMatrix,
+                            solutions: vectorsB.value.map(() => ({
+                                b: zeroVec,
+                                pb: zeroVec,
+                                y: zeroVec,
+                                x: zeroVec,
+                            })),
+                        },
+                    ],
+                };
+            },
+        },
     );
 
 const handleSizeChange = (newSize: number) => {
@@ -68,16 +92,12 @@ const decompositionMatrices = ({ L, U }: LUDecompositionIteration) => [
 const solutionVectors = (sol: LUSolveResult) => [
     { label: "b", values: sol.b },
     { label: "Pb", values: sol.pb },
-    { label: "y (Ly = Pb)", values: sol.y, accent: true },
+    { label: "y", values: sol.y, accent: true },
 ];
 </script>
 
 <template>
-    <Method
-        :loading="isLoading"
-        :error="error"
-        solution-title="Wyniki rozkładu"
-    >
+    <Method :loading="isLoading" :error="error">
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -99,33 +119,36 @@ const solutionVectors = (sol: LUSolveResult) => [
 
                 <div>
                     <FieldLabel>Wektory wyrazów wolnych (b)</FieldLabel>
-                    <div class="space-y-2">
-                        <TransitionGroup
-                            name="list"
-                            tag="div"
-                            class="relative space-y-2"
-                        >
+                    <TransitionGroup
+                        name="list"
+                        tag="div"
+                        class="relative z-0 space-y-2"
+                    >
+                        <div v-for="(vRow, vIdx) in vectorsB" :key="vIdx">
                             <div
-                                v-for="(vRow, vIdx) in vectorsB"
-                                :key="vIdx"
-                                class="flex items-center gap-2"
+                                class="flex min-h-0 items-center gap-2 overflow-hidden"
                             >
                                 <span
                                     class="text-analog-orange-dark text-xs font-bold"
                                 >
                                     b<sub>{{ vIdx + 1 }}</sub> =
                                 </span>
-                                <span class="text-analog-gray-light select-none"
+                                <span
+                                    aria-hidden="true"
+                                    class="text-analog-gray-light select-none"
                                     >[</span
                                 >
                                 <FormInput
                                     v-for="(_, cIdx) in vRow"
                                     :key="cIdx"
                                     type="number"
+                                    :aria-label="`Wektor b${vIdx + 1}, element ${cIdx + 1}`"
                                     v-model="vectorsB[vIdx]![cIdx]"
                                     class="w-28 text-center"
                                 />
-                                <span class="text-analog-gray-light select-none"
+                                <span
+                                    aria-hidden="true"
+                                    class="text-analog-gray-light select-none"
                                     >]</span
                                 >
                                 <RowControls
@@ -134,62 +157,56 @@ const solutionVectors = (sol: LUSolveResult) => [
                                     @remove="removeVectorB(vIdx)"
                                 />
                             </div>
+                        </div>
 
-                            <FormButton key="add-vector-btn" @click="addVectorB">
-                                Dodaj wektor b
-                            </FormButton>
-                        </TransitionGroup>
-                    </div>
+                        <FormButton key="add-vector-btn" @click="addVectorB">
+                            Dodaj wektor b
+                        </FormButton>
+                    </TransitionGroup>
                 </div>
             </div>
         </template>
 
         <template #solution>
-            <div v-if="isLoading" class="space-y-4">
-                <SkeletonLoader type="table" :rows="3" />
-            </div>
-
             <div
-                v-else-if="result && result.iterations && result.iterations[0]"
-                class="space-y-4"
+                v-if="result && result.iterations && result.iterations[0]"
+                class="grid grid-cols-1 gap-4 md:grid-cols-2"
             >
-                <div class="grid grid-cols-2 gap-4">
+                <div
+                    v-for="matrix in decompositionMatrices(
+                        result.iterations[0],
+                    )"
+                    :key="matrix.label"
+                >
+                    <FieldLabel>{{ matrix.label }}</FieldLabel>
                     <div
-                        v-for="matrix in decompositionMatrices(
-                            result.iterations[0],
-                        )"
-                        :key="matrix.label"
+                        class="border-analog-gray-light bg-analog-paper-light overflow-x-auto rounded-lg border p-4 text-sm leading-relaxed transition-colors duration-150"
                     >
-                        <FieldLabel>{{ matrix.label }}</FieldLabel>
                         <div
-                            class="border-analog-gray-light hover:border-analog-gray bg-analog-paper-light overflow-x-auto rounded-lg border p-4 text-sm leading-relaxed transition-colors duration-150"
+                            v-for="(row, i) in matrix.values"
+                            :key="i"
+                            class="flex items-center gap-3 whitespace-nowrap"
                         >
-                            <div
-                                v-for="(row, i) in matrix.values"
-                                :key="i"
-                                class="flex items-center gap-3 whitespace-nowrap"
+                            <span class="text-analog-gray-light select-none"
+                                >[</span
                             >
-                                <span class="text-analog-gray-light select-none"
-                                    >[</span
+                            <div class="flex gap-3">
+                                <span
+                                    v-for="(val, j) in row"
+                                    :key="j"
+                                    class="w-12 text-right"
+                                    :class="
+                                        i === j
+                                            ? 'text-analog-orange-dark font-semibold'
+                                            : 'text-analog-dark'
+                                    "
                                 >
-                                <div class="flex gap-3">
-                                    <span
-                                        v-for="(val, j) in row"
-                                        :key="j"
-                                        class="w-12 text-right"
-                                        :class="
-                                            i === j
-                                                ? 'text-analog-orange-dark font-semibold'
-                                                : 'text-analog-dark'
-                                        "
-                                    >
-                                        {{ val.toFixed(2) }}
-                                    </span>
-                                </div>
-                                <span class="text-analog-gray-light select-none"
-                                    >]</span
-                                >
+                                    {{ val.toFixed(2) }}
+                                </span>
                             </div>
+                            <span class="text-analog-gray-light select-none"
+                                >]</span
+                            >
                         </div>
                     </div>
                 </div>
@@ -202,7 +219,7 @@ const solutionVectors = (sol: LUSolveResult) => [
                         Rozwiązanie dla wektora b<sub>{{ idx + 1 }}</sub>
                     </FieldLabel>
                     <div
-                        class="border-analog-gray-light hover:border-analog-gray bg-analog-paper-light space-y-3 rounded-lg border p-4 transition-colors duration-150"
+                        class="border-analog-gray-light bg-analog-paper-light space-y-3 rounded-lg border p-4 transition-colors duration-150"
                     >
                         <div class="overflow-x-auto text-sm leading-relaxed">
                             <div
@@ -242,7 +259,8 @@ const solutionVectors = (sol: LUSolveResult) => [
                             class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
                         >
                             <ResultLabel v-for="(val, j) in sol.x" :key="j">
-                                x<sub>{{ j + 1 }}</sub> = {{ formatValue(val) }}
+                                x<sub>{{ j + 1 }}</sub> =
+                                {{ formatValue(val) }}
                             </ResultLabel>
                         </div>
                     </div>
@@ -254,17 +272,23 @@ const solutionVectors = (sol: LUSolveResult) => [
             <div class="space-y-4">
                 <div v-if="vectorsB.length > 1">
                     <FieldLabel>Badany wektor wyrazów wolnych</FieldLabel>
-                    <div class="flex flex-wrap gap-1.5">
+                    <div
+                        role="tablist"
+                        aria-label="Badany wektor wyrazów wolnych"
+                        class="border-analog-gray-light bg-analog-paper-light flex w-full gap-1 rounded-lg border p-1"
+                    >
                         <button
                             v-for="(_, idx) in vectorsB"
                             :key="idx"
                             type="button"
+                            role="tab"
+                            :aria-selected="researchVectorIdx === idx"
                             @click="researchVectorIdx = idx"
                             :class="[
-                                'rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors',
+                                'flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors',
                                 researchVectorIdx === idx
-                                    ? 'border-analog-orange bg-analog-orange text-white'
-                                    : 'border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange',
+                                    ? 'bg-analog-orange text-white'
+                                    : 'text-analog-gray hover:text-analog-dark',
                             ]"
                         >
                             b<sub>{{ idx + 1 }}</sub>

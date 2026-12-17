@@ -1,37 +1,32 @@
 <script setup lang="ts">
-import Chevron from "@/components/icons/Chevron.vue";
+import Folder from "@/components/icons/Folder.vue";
+import FolderOpen from "@/components/icons/FolderOpen.vue";
 
 defineProps<{
     title: string;
+    disabled?: boolean;
 }>();
 
 const open = defineModel<boolean>({ default: false });
 </script>
 
 <template>
-    <section
-        class="border-analog-gray-light overflow-hidden rounded-xl border transition-colors"
-    >
-        <button
-            type="button"
-            :aria-expanded="open"
-            :class="[
-                'border-analog-gray-light bg-analog-bg hover:bg-analog-gray-light/30 flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-3 transition-colors duration-150',
-                open ? 'border-b' : 'border-b-0',
-            ]"
-            @click="open = !open"
-        >
-            <span
-                class="text-analog-dark min-w-0 flex-1 truncate text-left text-xs font-bold uppercase"
-                >{{ title }}</span
+    <li>
+        <header>
+            <button
+                type="button"
+                :title="title"
+                :disabled="disabled"
+                :aria-expanded="disabled ? false : open"
+                class="flex w-full cursor-pointer items-center justify-start gap-2 py-2 disabled:cursor-not-allowed disabled:opacity-45"
+                @click="!disabled && (open = !open)"
             >
-            <Chevron
-                :class="[
-                    'text-analog-gray shrink-0 transition-transform duration-200',
-                    open ? 'rotate-180' : '',
-                ]"
-            />
-        </button>
+                <Folder class="text-analog-dark shrink-0" />
+                <span class="text-analog-dark truncate text-sm">{{
+                    title
+                }}</span>
+            </button>
+        </header>
 
         <div
             :class="[
@@ -39,11 +34,11 @@ const open = defineModel<boolean>({ default: false });
                 open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
             ]"
         >
-            <div class="overflow-hidden">
-                <ul class="bg-analog-paper grid gap-2 p-2">
+            <div class="min-h-0 overflow-hidden">
+                <ul class="grid gap-1">
                     <slot />
                 </ul>
             </div>
         </div>
-    </section>
+    </li>
 </template>

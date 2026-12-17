@@ -5,11 +5,10 @@ import FormInput from "@/components/common/FormInput.vue";
 import MatrixEditor from "@/components/common/MatrixEditor.vue";
 import Method from "@/components/common/Method.vue";
 import ResultLabel from "@/components/common/ResultLabel.vue";
-import SkeletonLoader from "@/components/common/Skeleton.vue";
 import LinearPerturbationResearch from "@/components/views/strategies/linearEquations/LinearPerturbationResearch.vue";
 import { useMethodCalculation } from "@/composables/useMethodCalculation";
 import { resizeSquareMatrix, resizeVector } from "@/core/MatrixUtils";
-import type { GaussEliminationStrategy } from "@/core/strategies/linearEquations/GaussElimination";
+import type { GaussEliminationStrategy } from "@/core/methods/linearEquations/GaussElimination";
 
 const matrixSize = ref(3);
 const matrixA = ref<number[][]>([
@@ -26,6 +25,39 @@ const { result, error, isLoading } =
             vectorB: vectorB.value,
         }),
         [matrixA, vectorB],
+        {
+            placeholderResult: () => {
+                const n = matrixSize.value;
+                const zeroMatrix = Array.from({ length: n }, () =>
+                    new Array<number>(n).fill(0),
+                );
+                const zeroVec = new Array<number>(n).fill(0);
+                const elimSteps = Array.from(
+                    { length: Math.max(0, n - 1) },
+                    (_, k) => ({
+                        type: "elimination" as const,
+                        step: k + 1,
+                        desc: `Eliminacja dla kolumny ${k + 1}`,
+                        matrixState: zeroMatrix,
+                        vectorState: zeroVec,
+                    }),
+                );
+                const backStep = {
+                    type: "back-substitution" as const,
+                    step: n,
+                    desc: "Postępowanie wstecz (rozwiązanie układu trójkątnego)",
+                    backSubSteps: Array.from({ length: n }, (_, i) => ({
+                        varName: `x${i + 1}`,
+                        expression: "(0.00 - 0.00) / 1.00",
+                        val: 0,
+                    })),
+                };
+                return {
+                    value: zeroVec,
+                    iterations: [...elimSteps, backStep],
+                };
+            },
+        },
     );
 
 const handleSizeChange = (newSize: number) => {
@@ -37,11 +69,7 @@ const handleSizeChange = (newSize: number) => {
 </script>
 
 <template>
-    <Method
-        :loading="isLoading"
-        :error="error"
-        solution-title="Rozwiązanie i kroki eliminacji"
-    >
+    <Method :loading="isLoading" :error="error">
         <template #input>
             <div class="space-y-4">
                 <div>
@@ -64,11 +92,7 @@ const handleSizeChange = (newSize: number) => {
         </template>
 
         <template #solution>
-            <div v-if="isLoading" class="space-y-4">
-                <SkeletonLoader type="table" :rows="3" />
-            </div>
-
-            <div v-else-if="result" class="space-y-4">
+            <div v-if="result" class="space-y-4">
                 <div
                     class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
                 >
@@ -87,7 +111,7 @@ const handleSizeChange = (newSize: number) => {
                     >
                         <FieldLabel>{{ step.desc }}</FieldLabel>
                         <div
-                            class="border-analog-gray-light hover:border-analog-gray bg-analog-paper-light rounded-lg border p-4 text-xs transition-colors duration-150"
+                            class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-4 text-xs transition-colors duration-150"
                         >
                             <div
                                 v-if="step.type === 'elimination'"
@@ -142,7 +166,7 @@ const handleSizeChange = (newSize: number) => {
                                         sub.expression
                                     }}</span>
                                     <span>=</span>
-                                    <span class="font-bold">{{ sub.val }}</span>
+                                    <span>{{ sub.val }}</span>
                                 </div>
                             </div>
                         </div>

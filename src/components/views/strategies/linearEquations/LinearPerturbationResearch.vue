@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import type { ChartData, ChartOptions } from "chart.js";
 import { computed, ref, watch } from "vue";
 import Chart from "@/components/common/Chart.vue";
 import ErrorCard from "@/components/common/ErrorCard.vue";
 import FieldLabel from "@/components/common/FieldLabel.vue";
 import FormInput from "@/components/common/FormInput.vue";
-import FormSelect from "@/components/common/FormSelect.vue";
 import MatrixEditor from "@/components/common/MatrixEditor.vue";
-import MetricCard from "@/components/common/MetricCard.vue";
 import Table from "@/components/common/Table.vue";
 import TableHeader from "@/components/common/TableHeader.vue";
 import TableRow from "@/components/common/TableRow.vue";
+import PerturbationControls from "@/components/views/strategies/linearEquations/PerturbationControls.vue";
 import {
     formatNumber as formatNum,
     formatPercent,
@@ -22,6 +20,7 @@ import {
     type MatrixNormType,
     type PerturbationAnalysisResult,
 } from "@/core/PerturbationAnalysis";
+import type { ChartData, ChartOptions } from "@/types";
 
 export type PerturbationMode = "vectorB" | "matrixA" | "both";
 
@@ -69,9 +68,11 @@ watch(
 const applyUniformDelta = () => {
     const n = props.matrixA.length;
     const mag = sanitizeNumber(deltaMagnitude.value);
+
     if (mode.value === "vectorB" || mode.value === "both") {
         deltaB.value = Array.from({ length: n }, () => mag);
     }
+
     if (mode.value === "matrixA" || mode.value === "both") {
         deltaA.value = Array.from({ length: n }, () =>
             Array.from({ length: n }, () => mag),
@@ -96,6 +97,7 @@ const applyRandomDelta = () => {
 
 const resetPerturbations = () => {
     const n = props.matrixA.length;
+
     deltaA.value = createZeroMatrix(n);
     deltaB.value = new Array<number>(n).fill(0);
 };
@@ -161,7 +163,10 @@ const analysisState = computed<
 });
 
 const conditioningLabel = computed(() => {
-    if (!analysisState.value.ok) return "";
+    if (!analysisState.value.ok) {
+        return "";
+    }
+
     switch (analysisState.value.data.conditioningLevel) {
         case ConditioningLevel.Good:
             return "Dobrze uwarunkowany";
@@ -169,9 +174,9 @@ const conditioningLabel = computed(() => {
             return "Umiarkowanie uwarunkowany";
         case ConditioningLevel.Poor:
             return "Źle uwarunkowany";
+        default:
+            return "text-dark";
     }
-
-    return "";
 });
 
 const conditioningColorClass = computed(() => {
@@ -186,9 +191,9 @@ const conditioningColorClass = computed(() => {
             return "text-amber-700";
         case ConditioningLevel.Poor:
             return "text-rose-700";
+        default:
+            return "text-dark";
     }
-
-    return "text-dark";
 });
 
 const chartData = computed<ChartData<"bar"> | null>(() => {
@@ -202,7 +207,7 @@ const chartData = computed<ChartData<"bar"> | null>(() => {
         "Rzeczywisty błąd rozwiązania",
     ];
     const values = [inputRel * 100, (d.relError ?? 0) * 100];
-    const colors = ["#2563eb", "#d97706"];
+    const colors = ["#ff5028", "#d97706"];
 
     if (d.theoreticalBound !== null) {
         labels.push("Oszacowanie teoretyczne");
@@ -232,7 +237,8 @@ const chartOptions: ChartOptions<"bar"> = {
         },
         tooltip: {
             callbacks: {
-                label: (ctx) => `${ctx.parsed.y}%`,
+                label: (ctx: { parsed: { y: number | null } }) =>
+                    `${ctx.parsed.y}%`,
             },
         },
     },
@@ -246,102 +252,18 @@ const chartOptions: ChartOptions<"bar"> = {
         },
     },
 };
-const isDeltaMenuOpen = ref(false);
-
-const runDeltaAction = (action: () => void) => {
-    action();
-    isDeltaMenuOpen.value = false;
-};
 </script>
 
 <template>
     <div class="space-y-4">
-        <!-- Controls header -->
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div>
-                <FieldLabel>Zaburzane dane</FieldLabel>
-                <FormSelect
-                    v-model="mode"
-                    :options="[
-                        { value: 'vectorB', label: 'Wektor b (Δb)' },
-                        { value: 'matrixA', label: 'Macierz A (ΔA)' },
-                        { value: 'both', label: 'Oba (ΔA i Δb)' },
-                    ]"
-                />
-            </div>
-
-            <div>
-                <FieldLabel>Norma wektorowa / macierzowa</FieldLabel>
-                <FormSelect
-                    v-model="normType"
-                    :options="[
-                        { value: 'inf', label: '||·||∞ (maksimum)' },
-                        { value: '1', label: '||·||₁ (kolumnowa)' },
-                    ]"
-                />
-            </div>
-
-            <div>
-                <FieldLabel>Amplituda zaburzenia (δ)</FieldLabel>
-                <div class="flex items-center gap-2">
-                    <FormInput
-                        type="number"
-                        step="0.01"
-                        v-model="deltaMagnitude"
-                        class="w-24 text-center"
-                    />
-                    <div class="relative">
-                        <button
-                            type="button"
-                            @click="isDeltaMenuOpen = !isDeltaMenuOpen"
-                            class="border-analog-gray-light bg-analog-paper-light text-analog-dark hover:border-analog-orange flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors"
-                        >
-                            <span>Zastosuj</span>
-                            <svg
-                                class="h-3.5 w-3.5 transition-transform duration-150"
-                                :class="isDeltaMenuOpen ? 'rotate-180' : ''"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M19 9l-7 7-7-7"
-                                />
-                            </svg>
-                        </button>
-                        <div
-                            v-if="isDeltaMenuOpen"
-                            class="border-analog-gray-light bg-analog-paper-light absolute right-0 z-20 mt-1 w-36 overflow-hidden rounded-lg border shadow-md"
-                        >
-                            <button
-                                type="button"
-                                @click="runDeltaAction(applyUniformDelta)"
-                                class="text-analog-dark hover:bg-analog-orange/10 hover:text-analog-orange block w-full px-3 py-2 text-left text-sm transition-colors"
-                            >
-                                Ustaw +δ
-                            </button>
-                            <button
-                                type="button"
-                                @click="runDeltaAction(applyRandomDelta)"
-                                class="text-analog-dark hover:bg-analog-orange/10 hover:text-analog-orange block w-full px-3 py-2 text-left text-sm transition-colors"
-                            >
-                                Losowe ±δ
-                            </button>
-                            <button
-                                type="button"
-                                @click="runDeltaAction(resetPerturbations)"
-                                class="text-analog-gray block w-full px-3 py-2 text-left text-sm transition-colors hover:bg-rose-50 hover:text-rose-600"
-                            >
-                                Wyzeruj
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <PerturbationControls
+            v-model:mode="mode"
+            v-model:norm-type="normType"
+            v-model:delta-magnitude="deltaMagnitude"
+            @apply-uniform="applyUniformDelta"
+            @apply-random="applyRandomDelta"
+            @reset="resetPerturbations"
+        />
 
         <!-- Perturbation matrix / vector editors -->
         <div>
@@ -397,13 +319,12 @@ const runDeltaAction = (action: () => void) => {
                     class="border-analog-gray-light bg-analog-paper-light flex flex-col justify-between rounded-lg border p-3"
                 >
                     <span class="text-analog-gray mb-2 block text-xs">
-                        Uwarunkowanie κ<sub>{{ normLabel }}</sub
-                        >(A)
+                        Uwarunkowanie κ<sub>{{ normLabel }}</sub>(A)
                     </span>
                     <span>
                         <span
                             :class="[
-                                'text-analog-dark mt-0.5 block',
+                                'text-analog-dark mt-0.5 block text-base tabular-nums',
                                 conditioningColorClass,
                             ]"
                         >
@@ -411,12 +332,6 @@ const runDeltaAction = (action: () => void) => {
                         </span>
                         <span :class="['block text-xs']">
                             {{ conditioningLabel }}
-                        </span>
-                        <span class="text-analog-gray mt-0.5 block text-[11px]">
-                            ||A||={{ formatNum(analysisState.data.normA, 3) }},
-                            ||A<sup>-1</sup>||={{
-                                formatNum(analysisState.data.normAInv, 3)
-                            }}
                         </span>
                     </span>
                 </div>
@@ -428,7 +343,9 @@ const runDeltaAction = (action: () => void) => {
                         Zaburzenie względne wejścia
                     </span>
                     <span>
-                        <span class="mt-0.5 block text-base text-blue-700">
+                        <span
+                            class="text-analog-orange-dark mt-0.5 block text-base"
+                        >
                             {{
                                 formatPercent(
                                     analysisState.data.relDeltaA +
@@ -436,7 +353,9 @@ const runDeltaAction = (action: () => void) => {
                                 )
                             }}
                         </span>
-                        <span class="text-analog-gray mt-0.5 block text-[11px]">
+                        <span
+                            class="text-analog-orange-dark mt-0.5 block text-[11px]"
+                        >
                             <template v-if="mode !== 'matrixA'">
                                 ||Δb||/||b|| =
                                 {{ formatNum(analysisState.data.relDeltaB, 6) }}
@@ -462,7 +381,9 @@ const runDeltaAction = (action: () => void) => {
                         >
                             {{ formatPercent(analysisState.data.relError) }}
                         </span>
-                        <span class="text-analog-gray mt-0.5 block text-[11px]">
+                        <span
+                            class="text-analog-orange-dark mt-0.5 block text-[11px]"
+                        >
                             Wartość:
                             {{ formatNum(analysisState.data.relError, 6) }}
                             · ||Δx|| =
@@ -533,18 +454,27 @@ const runDeltaAction = (action: () => void) => {
                         ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub>{{
                             normLabel
                         }}</sub>
-                        ≤ κ<sub>{{ normLabel }}</sub
-                        >(A) · (||Δb||<sub>{{ normLabel }}</sub> / ||b||<sub>{{
+                        ≤ κ<sub>{{ normLabel }}</sub>(A) · (||Δb||<sub>{{
+                            normLabel
+                        }}</sub>
+                        / ||b||<sub>{{ normLabel }}</sub>)
+                    </span>
+                    <span v-else-if="analysisState.data.normDeltaB === 0">
+                        ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub>{{
+                            normLabel
+                        }}</sub>
+                        ≤ [κ<sub>{{ normLabel }}</sub>(A) / (1 − κ<sub>{{
                             normLabel
                         }}</sub
-                        >)
+                        >(A)·||ΔA||/||A||)] · (||ΔA||/||A||)
                     </span>
                     <span v-else>
                         ||Δx||<sub>{{ normLabel }}</sub> / ||x||<sub>{{
                             normLabel
                         }}</sub>
-                        ≤ [κ<sub>{{ normLabel }}</sub
-                        >(A) / (1 − κ<sub>{{ normLabel }}</sub
+                        ≤ [κ<sub>{{ normLabel }}</sub>(A) / (1 − κ<sub>{{
+                            normLabel
+                        }}</sub
                         >(A)·||ΔA||/||A||)] · (||ΔA||/||A|| + ||Δb||/||b||)
                     </span>
                     <span

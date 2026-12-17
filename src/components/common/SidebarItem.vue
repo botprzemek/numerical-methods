@@ -7,27 +7,25 @@ const active = defineModel<boolean>({ default: false });
 </script>
 
 <template>
-    <li
-        :class="[
-            'min-w-0 rounded-lg px-3 py-2',
-            'group transition-colors duration-150',
-            active
-                ? 'bg-analog-orange'
-                : 'hover:bg-analog-gray-light/30 cursor-pointer',
-        ]"
-        @click="active = true"
-    >
+    <li class="min-w-0">
         <button
             type="button"
-            :aria-current="active ? 'true' : undefined"
-            class="flex w-full min-w-0 items-center gap-2 text-xs transition-colors duration-150"
+            :title="name"
+            :aria-current="active ? 'page' : undefined"
+            :class="[
+                'group flex w-full min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors duration-150',
+                active
+                    ? 'bg-analog-paper border-analog-gray-light'
+                    : 'cursor-pointer border-transparent',
+            ]"
+            @click="active = true"
         >
             <span
                 :class="[
-                    'truncate transition-colors duration-150',
+                    'truncate text-xs transition-colors duration-150',
                     active
                         ? 'text-analog-dark'
-                        : 'text-analog-gray group-hover:text-analog-dark-soft',
+                        : 'text-analog-gray group-hover:text-analog-dark',
                 ]"
                 >{{ name }}</span
             >

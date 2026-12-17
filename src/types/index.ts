@@ -1,5 +1,31 @@
-import type { ChartData, ChartOptions, ChartType } from "chart.js";
 import type { Component } from "vue";
+
+export type ChartType = "line" | "bar";
+
+export interface ChartDataset<TType extends ChartType = ChartType> {
+    label?: string;
+    data: (number | null)[];
+    borderColor?: string | string[];
+    backgroundColor?: string | string[];
+    borderWidth?: number;
+    tension?: number;
+    pointRadius?: number;
+    pointHoverRadius?: number;
+    fill?: boolean;
+    borderDash?: number[];
+    type?: TType;
+    [key: string]: unknown;
+}
+
+export interface ChartData<TType extends ChartType = ChartType> {
+    labels?: (string | number)[];
+    datasets: ChartDataset<TType>[];
+}
+
+export type ChartOptions<_TType extends ChartType = ChartType> = Record<
+    string,
+    unknown
+>;
 
 export interface MethodItem {
     id: string;
@@ -90,7 +116,7 @@ export interface AbsRelErrorIteration {
     x: number;
     approx: number;
     bb: number;
-    bw: number;
+    bw: number | null;
     bp: string;
     bpRaw: number;
 }
@@ -146,7 +172,23 @@ export type IterativeLinearExtra = {
     rowsReordered?: boolean;
     rowOrder?: number[];
     message?: string;
+    workA?: number[][];
+    workB?: number[];
+    rawLastX?: number[];
+    rawPrevX?: number[];
 };
+
+export interface IterativeLinearParams {
+    matrixA: unknown;
+    vectorB: unknown;
+    initialGuess?: unknown;
+    tolerance?: number | string;
+    maxIterations?: number | string;
+}
+
+export interface SORParams extends IterativeLinearParams {
+    omega?: number | string;
+}
 
 export type LinearLeastSquaresExtra = {
     equation: string;

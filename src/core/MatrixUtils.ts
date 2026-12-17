@@ -1,14 +1,20 @@
 const parseRow = (line: string): number[] =>
     line.split(",").map((v) => parseFloat(v.trim()));
 
+const toStrictNumber = (v: unknown): number => {
+    if (v === "" || v === null || v === undefined) return NaN;
+    if (typeof v === "string" && v.trim() === "") return NaN;
+    return Number(v);
+};
+
 export function parseMatrix(input: unknown): number[][] {
     if (Array.isArray(input)) {
         return input.map((row) =>
             Array.isArray(row)
-                ? row.map((v) => Number(v) || 0)
+                ? row.map(toStrictNumber)
                 : String(row)
                       .split(",")
-                      .map((v) => Number(v.trim()) || 0),
+                      .map((v) => parseFloat(v.trim())),
         );
     }
     if (typeof input === "string") {
@@ -19,7 +25,7 @@ export function parseMatrix(input: unknown): number[][] {
 
 export function parseVector(input: unknown): number[] {
     if (Array.isArray(input)) {
-        return input.map((v) => Number(v) || 0);
+        return input.map(toStrictNumber);
     }
     if (typeof input === "string") {
         return parseRow(input);
@@ -31,9 +37,7 @@ export function parseVectors(input: unknown): number[][] {
     if (Array.isArray(input)) {
         if (input.length === 0) return [];
         if (Array.isArray(input[0])) {
-            return input.map((row: unknown[]) =>
-                row.map((v) => Number(v) || 0),
-            );
+            return input.map((row: unknown[]) => row.map(toStrictNumber));
         }
         return [parseVector(input)];
     }
@@ -63,7 +67,11 @@ export function resizeSquareMatrix(
     );
 }
 
-export function resizeVector(vector: number[], size: number, fill = 0): number[] {
+export function resizeVector(
+    vector: number[],
+    size: number,
+    fill = 0,
+): number[] {
     return Array.from({ length: size }, (_, i) => vector[i] ?? fill);
 }
 

@@ -1,12 +1,12 @@
 <template>
-    <div
-        class="border-analog-gray-light bg-analog-paper-light rounded-lg border p-3"
+    <article
+        class="border-analog-gray-light bg-analog-paper-light min-w-0 rounded-lg border p-3"
     >
-        <span class="text-analog-gray mb-2 block text-xs">
+        <p class="text-analog-gray mb-2 truncate text-xs">
             <slot name="label" />
-        </span>
-        <div class="text-analog-dark text-sm font-semibold">
+        </p>
+        <div class="text-analog-dark truncate text-sm font-semibold">
             <slot />
         </div>
-    </div>
+    </article>
 </template>

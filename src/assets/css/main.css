@@ -10,7 +10,7 @@
         url("/fonts/google-sans-v71-latin-ext-regular.ttf") format("truetype");
 }
 
-@font-face {
+/* @font-face {
     font-display: swap;
     font-family: "Google Sans";
     font-style: italic;
@@ -18,7 +18,7 @@
     src:
         url("/fonts/google-sans-v71-latin-ext-italic.woff2") format("woff2"),
         url("/fonts/google-sans-v71-latin-ext-italic.ttf") format("truetype");
-}
+} */
 
 @font-face {
     font-display: swap;
@@ -30,7 +30,7 @@
         url("/fonts/google-sans-v71-latin-ext-700.ttf") format("truetype");
 }
 
-@font-face {
+/* @font-face {
     font-display: swap;
     font-family: "Google Sans";
     font-style: italic;
@@ -84,11 +84,11 @@
             format("woff2"),
         url("/fonts/google-sans-code-v22-latin-ext-700italic.ttf")
             format("truetype");
-}
+} */
 
 @theme {
     --font-display: "Google Sans", "sans-serif";
-    --font-code: "Google Sans Code", "sans-serif";
+    /* --font-code: "Google Sans Code", "sans-serif"; */
 
     --color-analog-bg: #cbbba3;
     --color-analog-paper: #d5c8b3;
@@ -107,21 +107,34 @@
 
 @layer base {
     body {
-        @apply bg-analog-paper font-display grid h-dvh w-dvw grid-cols-[var(--sidebar-width,20rem)_1fr] grid-rows-[2rem_1fr] gap-4 overflow-hidden p-4 tracking-wide transition-[grid-template-columns,column-gap] duration-200 ease-out;
+        @apply bg-analog-paper-light font-display text-analog-dark grid h-dvh w-dvw grid-cols-[16rem_1fr] grid-rows-[2rem_1fr] gap-4 overflow-hidden p-4 transition-[grid-template-columns,column-gap] duration-200 ease-out;
+
+        grid-template-areas:
+            "header breadcrumbs"
+            "sidebar content";
     }
 
-    body.sidebar-collapsed {
-        grid-template-columns: 0px 1fr;
-        column-gap: 0px;
+    body > header {
+        grid-area: header;
+    }
+
+    body > nav {
+        grid-area: breadcrumbs;
+    }
+
+    body > aside {
+        grid-area: sidebar;
+    }
+
+    body > main {
+        grid-area: content;
     }
 
     p,
     span {
         @apply font-medium;
     }
-}
 
-@layer base {
     button:not(:disabled) {
         @apply cursor-pointer;
     }
@@ -141,7 +154,7 @@
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
-        display: none;
+        @apply hidden;
     }
 }
 
@@ -156,17 +169,14 @@
     animation: view-enter 400ms ease-out;
 }
 
-.list-enter-active {
-    @apply transition-all duration-200 ease-out;
-}
-
+.list-enter-active,
 .list-leave-active {
-    @apply absolute w-full transition-all duration-150 ease-in;
+    @apply relative -z-10 grid grid-rows-[1fr] transition-[grid-template-rows,margin,transform] duration-300 ease-out;
 }
 
 .list-enter-from,
 .list-leave-to {
-    @apply -translate-y-2 opacity-0;
+    @apply my-0! translate-y-[-200%] grid-rows-[0fr];
 }
 
 .list-move {
@@ -197,4 +207,28 @@
 .dropdown-enter-from,
 .dropdown-leave-to {
     @apply -translate-y-1 opacity-0;
+}
+
+@layer components {
+    .solution-content * {
+        @apply transition-colors duration-300 ease-out;
+    }
+
+    .solution-content svg :is(polyline, polygon, circle, rect, text),
+    .solution-content .chart-legend-dot {
+        @apply transition-opacity duration-300 ease-out;
+    }
+}
+
+.solution-content.is-skeleton :is(article, output, .rounded-lg.border) {
+    @apply animate-pulse;
+}
+
+.solution-content.is-skeleton *:not(.chart-grid-line) {
+    @apply text-transparent!;
+}
+
+.solution-content.is-skeleton svg :is(polyline, polygon, circle, rect, text),
+.solution-content.is-skeleton .chart-legend-dot {
+    @apply opacity-0!;
 }

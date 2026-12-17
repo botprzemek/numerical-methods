@@ -65,15 +65,16 @@ const adjust = (direction: 1 | -1) => {
     <div
         v-if="type === 'number'"
         :class="[
-            'border-analog-gray-light bg-analog-paper-light text-analog-gray hover:border-analog-gray inline-flex items-stretch overflow-hidden rounded-lg border transition-colors duration-150',
+            'group border-analog-gray-light bg-analog-paper-light text-analog-gray inline-flex items-stretch overflow-hidden rounded-lg border transition-colors duration-150',
             attrs.class,
         ]"
     >
         <button
             type="button"
             tabindex="-1"
+            title="Zmniejsz wartość"
             aria-label="Zmniejsz wartość"
-            class="text-analog-gray hover:bg-analog-paper border-analog-gray-light flex w-7 shrink-0 items-center justify-center text-sm font-bold transition-colors select-none"
+            class="text-analog-gray hover:bg-analog-paper border-analog-gray-light flex w-7 shrink-0 items-center justify-center text-sm font-bold opacity-0 transition-all select-none group-focus-within:opacity-100 group-hover:opacity-100"
             @click="adjust(-1)"
         >
             −
@@ -91,8 +92,9 @@ const adjust = (direction: 1 | -1) => {
         <button
             type="button"
             tabindex="-1"
+            title="Zwiększ wartość"
             aria-label="Zwiększ wartość"
-            class="text-analog-gray hover:bg-analog-paper border-analog-gray-light flex w-7 shrink-0 items-center justify-center text-sm font-bold transition-colors select-none"
+            class="text-analog-gray hover:bg-analog-paper border-analog-gray-light flex w-7 shrink-0 items-center justify-center text-sm font-bold opacity-0 transition-all select-none group-focus-within:opacity-100 group-hover:opacity-100"
             @click="adjust(1)"
         >
             +
@@ -104,7 +106,7 @@ const adjust = (direction: 1 | -1) => {
         v-bind="attrs"
         :type="type"
         :value="model"
-        class="text-analog-gray border-analog-gray-light bg-analog-paper-light focus:text-analog-dark hover:border-analog-gray rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:outline-none"
+        class="text-analog-gray border-analog-gray-light bg-analog-paper-light focus:text-analog-dark rounded-lg border px-3 py-2 text-sm transition-colors duration-150 focus:outline-none"
         @input="onInput"
     />
 </template>

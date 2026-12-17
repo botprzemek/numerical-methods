@@ -1,7 +1,7 @@
 <template>
     <button
         type="button"
-        class="border-analog-gray-light bg-analog-bg text-analog-dark hover:border-analog-gray mt-3 flex w-full items-center justify-center rounded-lg border py-2.5 text-xs font-semibold transition-all duration-200 ease-out"
+        class="border-analog-gray-light bg-analog-bg text-analog-dark flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-all duration-200 ease-out"
     >
         <slot />
     </button>
