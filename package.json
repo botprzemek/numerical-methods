@@ -7,12 +7,11 @@
         "dev": "vite --host",
         "build": "vite build",
         "test": "TSX_TSCONFIG_PATH=tsconfig.spec.json mocha",
-        "preview": "npm run build && wrangler pages dev dist",
-        "deploy": "npm run build && wrangler pages deploy dist",
+        "preview": "npm run build && cf previews deploy",
+        "deploy": "npm run build && cf deploy",
         "build-only": "vite build",
         "type-check": "vue-tsc --build",
-        "format": "oxfmt src/",
-        "cf-typegen": "wrangler types"
+        "format": "oxfmt src/"
     },
     "dependencies": {
         "vue": "3.5.47"
