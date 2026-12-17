@@ -7,10 +7,8 @@
         "dev": "vite --host",
         "build": "vite build",
         "test": "TSX_TSCONFIG_PATH=tsconfig.spec.json mocha",
-        "preview": "npm run build && cf previews deploy",
-        "deploy": "npm run build && cf deploy",
-        "build-only": "vite build",
-        "type-check": "vue-tsc --build",
+        "preview": "cf previews deploy",
+        "deploy": "cf deploy",
         "format": "oxfmt src/"
     },
     "dependencies": {
@@ -27,18 +25,14 @@
         "@vue/tsconfig": "^0.9.1",
         "cf": "^1.1.0",
         "chai": "6.3.0",
-        "jsdom": "31.2.0",
         "mocha": "^12.0.3",
-        "npm-run-all2": "9.1.0",
         "oxfmt": "0.82.0",
         "oxlint": "1.97.0",
         "tailwindcss": "4.3.5",
         "tsx": "4.23.15",
         "typescript": "7.0.2",
         "vite": "8.4.2",
-        "vite-plugin-vue-devtools": "8.2.1",
-        "vue-tsc": "3.4.1",
-        "wrangler": "4.173.1"
+        "vite-plugin-vue-devtools": "8.2.1"
     },
     "mocha": {
         "extension": [
