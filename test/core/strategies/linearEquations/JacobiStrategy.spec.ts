@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { JacobiStrategy } from "@/core/strategies/linearEquations/Jacobi";
+import { JacobiStrategy } from "@/core/methods/linearEquations/Jacobi";
 import { isCalculationError, type CalculationError } from "@/types";
 
 describe("JacobiStrategy", () => {

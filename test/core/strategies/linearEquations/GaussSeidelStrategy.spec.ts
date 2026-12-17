@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { GaussSeidelStrategy } from "@/core/strategies/linearEquations/GaussSeidel";
+import { GaussSeidelStrategy } from "@/core/methods/linearEquations/GaussSeidel";
 import { isCalculationError, type CalculationError } from "@/types";
 
 describe("GaussSeidelStrategy", () => {

@@ -188,7 +188,7 @@ export class PolynomialApproximationStrategy implements MethodStrategy<
             if (Math.abs(M[i][i]) < 1e-12) return null;
 
             for (let k = i + 1; k < n; k++) {
-                const c = -M[k][i] / M[i][i];
+                const c = -(M[k]?.[i] ?? 0) / (M[i]?.[i] ?? 1);
                 for (let j = i; j <= n; j++) {
                     if (i === j) {
                         M[k][j] = 0;

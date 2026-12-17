@@ -264,7 +264,6 @@ const chartOptions: ChartOptions<"bar"> = {
             @reset="resetPerturbations"
         />
 
-        <!-- Perturbation matrix / vector editors -->
         <div>
             <FieldLabel v-if="mode === 'vectorB'">
                 Zaburzenie wektora wyrazów wolnych Δb
@@ -275,7 +274,6 @@ const chartOptions: ChartOptions<"bar"> = {
             <FieldLabel v-else> Zaburzenie układu [ΔA | Δb] </FieldLabel>
 
             <div class="overflow-x-auto py-1">
-                <!-- Only Δb -->
                 <div v-if="mode === 'vectorB'" class="flex items-center gap-2">
                     <span class="text-analog-gray-light select-none">[</span>
                     <div
@@ -296,7 +294,6 @@ const chartOptions: ChartOptions<"bar"> = {
                     <span class="text-analog-gray-light select-none">]</span>
                 </div>
 
-                <!-- ΔA or [ΔA | Δb] -->
                 <MatrixEditor
                     v-else
                     :matrix-a="deltaA"
@@ -310,9 +307,7 @@ const chartOptions: ChartOptions<"bar"> = {
         <!-- Error state -->
         <ErrorCard v-if="!analysisState.ok" :message="analysisState.error" />
 
-        <!-- Analysis Results -->
         <div v-else class="space-y-4">
-            <!-- Summary metrics cards -->
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div
                     class="border-analog-gray-light bg-analog-paper-light flex flex-col justify-between rounded-lg border p-3"
@@ -443,7 +438,6 @@ const chartOptions: ChartOptions<"bar"> = {
                 </div>
             </div>
 
-            <!-- Formula & note -->
             <div
                 class="border-analog-gray-light bg-analog-paper-light flex flex-col gap-3 rounded-lg border px-3.5 py-2.5"
             >
@@ -501,7 +495,6 @@ const chartOptions: ChartOptions<"bar"> = {
                 </div>
             </div>
 
-            <!-- Bar chart comparing input perturbation, actual error, and theoretical bound -->
             <Chart
                 v-if="chartData"
                 type="bar"
@@ -511,7 +504,6 @@ const chartOptions: ChartOptions<"bar"> = {
                 :options="chartOptions"
             />
 
-            <!-- Per-component error comparison table -->
             <Table>
                 <template #header>
                     <TableHeader>Zmienna</TableHeader>

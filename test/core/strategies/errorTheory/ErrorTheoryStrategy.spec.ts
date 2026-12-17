@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { ErrorTheoryStrategy } from "@/core/strategies/errorTheory/ErrorTheory";
+import { ErrorTheoryStrategy } from "@/core/methods/errorTheory/ErrorTheory";
 
 describe("ErrorTheoryStrategy", () => {
     let strategy: ErrorTheoryStrategy;

@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { LUDecompositionStrategy } from "@/core/strategies/linearEquations/LUDecomposition";
+import { LUDecompositionStrategy } from "@/core/methods/linearEquations/LUDecomposition";
 import { isCalculationError, type CalculationError } from "@/types";
 
 describe("LUDecompositionStrategy", () => {

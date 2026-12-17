@@ -1,6 +1,6 @@
 import { expect } from "chai";
-import { GaussSeidelStrategy } from "@/core/strategies/linearEquations/GaussSeidel";
-import { SORStrategy } from "@/core/strategies/linearEquations/SOR";
+import { GaussSeidelStrategy } from "@/core/methods/linearEquations/GaussSeidel";
+import { SORStrategy } from "@/core/methods/linearEquations/SOR";
 import { isCalculationError, type CalculationError } from "@/types";
 
 describe("SORStrategy", () => {

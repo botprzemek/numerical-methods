@@ -91,11 +91,11 @@ export function useMethodCalculation<
             clearTimeout(debounceTimer);
             debounceTimer = null;
         }
-        calculate();
+        void calculate();
     };
 
     onMounted(() => {
-        calculate();
+        void calculate();
     });
 
     watch(
@@ -103,7 +103,7 @@ export function useMethodCalculation<
         () => {
             if (debounceTimer) clearTimeout(debounceTimer);
             debounceTimer = setTimeout(() => {
-                calculate();
+                void calculate();
             }, options?.debounceMs ?? 300);
         },
         { deep: true },

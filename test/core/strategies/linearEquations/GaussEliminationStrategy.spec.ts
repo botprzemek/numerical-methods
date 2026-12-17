@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { GaussEliminationStrategy } from "@/core/strategies/linearEquations/GaussElimination";
+import { GaussEliminationStrategy } from "@/core/methods/linearEquations/GaussElimination";
 import { isCalculationError, type CalculationError } from "@/types";
 
 describe("GaussEliminationStrategy", () => {

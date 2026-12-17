@@ -1,5 +1,5 @@
 import { expect } from "chai";
-import { ErrorPropagationStrategy } from "@/core/strategies/errorTheory/ErrorPropagation";
+import { ErrorPropagationStrategy } from "@/core/methods/errorTheory/ErrorPropagation";
 import { isCalculationError } from "@/types";
 
 describe("ErrorPropagationStrategy", () => {

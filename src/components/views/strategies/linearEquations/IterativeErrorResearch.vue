@@ -105,7 +105,6 @@ const analysis = computed<
         </div>
 
         <template v-else>
-            <!-- Twierdzenie 13 (gdy ||G|| >= 1) -->
             <template v-if="!analysis.data.tw18Applicable">
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <MetricCard>
@@ -162,7 +161,6 @@ const analysis = computed<
                 </div>
             </template>
 
-            <!-- Twierdzenie 18 (gdy ||G|| < 1) -->
             <template v-else>
                 <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                     <MetricCard>

@@ -211,7 +211,6 @@ const handleSizeChange = (newSize: number) => {
 
         <template #solution>
             <div v-if="result" class="space-y-4">
-                <!-- Solutions badges -->
                 <div
                     class="text-analog-dark flex flex-wrap gap-3 text-base font-medium"
                 >
@@ -223,7 +222,6 @@ const handleSizeChange = (newSize: number) => {
                     </ResultLabel>
                 </div>
 
-                <!-- Reordering notice -->
                 <div
                     v-if="result.message"
                     class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900"
@@ -231,7 +229,6 @@ const handleSizeChange = (newSize: number) => {
                     {{ result.message }}
                 </div>
 
-                <!-- Info metrics -->
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <MetricCard>
                         <template #label>Status zbieżności</template>
@@ -275,7 +272,6 @@ const handleSizeChange = (newSize: number) => {
                     </MetricCard>
                 </div>
 
-                <!-- Convergence chart -->
                 <Chart
                     v-if="result.chartData && result.chartData.data"
                     type="line"
@@ -284,7 +280,6 @@ const handleSizeChange = (newSize: number) => {
                     :options="result.chartData.options"
                 />
 
-                <!-- Iteration table -->
                 <Table v-if="result.iterations && result.iterations.length">
                     <template #header>
                         <TableHeader>k</TableHeader>

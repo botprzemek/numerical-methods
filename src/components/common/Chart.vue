@@ -256,7 +256,6 @@ const barZeroY = computed(() => toY(0));
             <slot name="title">{{ title }}</slot>
         </div>
 
-        <!-- Legend -->
         <div
             v-if="datasets.length > 0"
             class="mb-2 flex flex-wrap items-center gap-4 text-xs"
@@ -285,7 +284,7 @@ const barZeroY = computed(() => toY(0));
                 class="h-full w-full overflow-visible"
             >
                 <title>{{ title || "Wykres danych" }}</title>
-                <!-- Horizontal gridlines & Y labels -->
+
                 <g v-for="(tick, i) in yTicks" :key="i">
                     <line
                         :x1="PAD.left"
@@ -307,7 +306,6 @@ const barZeroY = computed(() => toY(0));
                     </text>
                 </g>
 
-                <!-- X axis labels -->
                 <text
                     v-for="idx in xTickIndices"
                     :key="idx"
@@ -324,7 +322,6 @@ const barZeroY = computed(() => toY(0));
                     {{ labels[idx] }}
                 </text>
 
-                <!-- Gradients -->
                 <defs>
                     <linearGradient
                         v-for="(ds, dsIdx) in datasets"
@@ -348,7 +345,6 @@ const barZeroY = computed(() => toY(0));
                     </linearGradient>
                 </defs>
 
-                <!-- Bar chart -->
                 <template v-if="type === 'bar'">
                     <g v-for="(ds, dsIdx) in datasets" :key="dsIdx">
                         <template v-for="(val, idx) in ds.values" :key="idx">
@@ -379,7 +375,6 @@ const barZeroY = computed(() => toY(0));
                     </g>
                 </template>
 
-                <!-- Line chart -->
                 <template v-else>
                     <g v-for="dsIdx in sortedLineDatasetIndices" :key="`line-${dsIdx}`">
                         <template v-if="datasets[dsIdx]?.showLine">
@@ -416,7 +411,6 @@ const barZeroY = computed(() => toY(0));
                 </template>
             </svg>
 
-            <!-- Hover tooltip -->
             <div
                 v-if="hoveredIdx !== null && labels[hoveredIdx] !== undefined"
                 class="border-analog-gray-light bg-analog-paper pointer-events-none absolute top-2 right-2 rounded-md border px-2.5 py-1.5 text-xs"
