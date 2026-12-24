@@ -218,16 +218,16 @@ describe("PerturbationAnalysis", () => {
             if ("error" in res) return;
 
             expect(res.actualRelError).to.be.a("number");
-            expect(res.tw13RelLower!).to.be.at.most(
+            expect(res.th13RelLower!).to.be.at.most(
                 res.actualRelError! + 1e-12,
             );
             expect(res.actualRelError!).to.be.at.most(
-                res.tw13RelUpper! + 1e-12,
+                res.th13RelUpper! + 1e-12,
             );
 
-            expect(res.tw18Applicable).to.equal(true);
+            expect(res.th18Applicable).to.equal(true);
             expect(res.actualAbsError!).to.be.at.most(
-                res.tw18AbsUpper! + 1e-12,
+                res.th18AbsUpper! + 1e-12,
             );
         });
 

@@ -30,22 +30,6 @@ export class MethodDefinitionBuilder {
         return this;
     }
 
-    withStrategyPath(method: string): this {
-        this.strategyLoader = () =>
-            import(`@/core/methods/${this.categoryId}/${method}.ts`).then(
-                (m) => m[`${method}Strategy`],
-            );
-        return this;
-    }
-
-    withViewPath(method: string): this {
-        this.viewLoader = () =>
-            import(
-                `@/components/views/strategies/${this.categoryId}/${method}.vue`
-            );
-        return this;
-    }
-
     withStrategy(
         loader: () => Promise<new () => MethodStrategy<any, any, any, any>>,
     ): this {

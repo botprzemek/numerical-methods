@@ -1,4 +1,9 @@
-import { hasNonFinite, parseMatrix, parseVectors } from "@/core/MatrixUtils";
+import {
+    findPivotRow,
+    hasNonFinite,
+    parseMatrix,
+    parseVectors,
+} from "@/core/MatrixUtils";
 import type {
     CalculationOutcome,
     LUDecompositionIteration,
@@ -7,7 +12,7 @@ import type {
 } from "@/types";
 
 export class LUDecompositionStrategy implements MethodStrategy<
-    Record<string, any>,
+    Record<string, unknown>,
     LUDecompositionIteration
 > {
     id = "lu-decomposition";
@@ -70,32 +75,27 @@ export class LUDecompositionStrategy implements MethodStrategy<
             const perm = Array.from({ length: n }, (_, i) => i);
 
             for (let k = 0; k < n; k++) {
-                let maxRow = k;
-                for (let i = k + 1; i < n; i++) {
-                    if (Math.abs(U[i][k]) > Math.abs(U[maxRow][k])) {
-                        maxRow = i;
-                    }
-                }
+                const maxRow = findPivotRow(U, k);
 
-                if (Math.abs(U[maxRow][k]) < 1e-12) {
+                if (Math.abs(U[maxRow]![k]!) < 1e-12) {
                     return {
                         error: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
                     };
                 }
 
                 if (maxRow !== k) {
-                    [U[k], U[maxRow]] = [U[maxRow], U[k]];
-                    [L[k], L[maxRow]] = [L[maxRow], L[k]];
-                    [perm[k], perm[maxRow]] = [perm[maxRow], perm[k]];
+                    [U[k], U[maxRow]] = [U[maxRow]!, U[k]!];
+                    [L[k], L[maxRow]] = [L[maxRow]!, L[k]!];
+                    [perm[k], perm[maxRow]] = [perm[maxRow]!, perm[k]!];
                 }
 
-                L[k][k] = 1;
+                L[k]![k] = 1;
                 for (let i = k + 1; i < n; i++) {
-                    const factor = U[i][k] / U[k][k];
-                    L[i][k] = factor;
-                    U[i][k] = 0;
+                    const factor = U[i]![k]! / U[k]![k]!;
+                    L[i]![k] = factor;
+                    U[i]![k] = 0;
                     for (let j = k + 1; j < n; j++) {
-                        U[i][j] -= factor * U[k][j];
+                        U[i]![j]! -= factor * U[k]![j]!;
                     }
                 }
             }
@@ -111,18 +111,18 @@ export class LUDecompositionStrategy implements MethodStrategy<
                 for (let i = 0; i < n; i++) {
                     let sum = 0;
                     for (let j = 0; j < i; j++) {
-                        sum += L[i][j] * y[j];
+                        sum += L[i]![j]! * y[j]!;
                     }
-                    y[i] = pb[i] - sum;
+                    y[i] = pb[i]! - sum;
                 }
 
                 const x = new Array(n).fill(0);
                 for (let i = n - 1; i >= 0; i--) {
                     let sum = 0;
                     for (let j = i + 1; j < n; j++) {
-                        sum += U[i][j] * x[j];
+                        sum += U[i]![j]! * x[j]!;
                     }
-                    x[i] = (y[i] - sum) / U[i][i];
+                    x[i] = (y[i]! - sum) / U[i]![i]!;
                 }
 
                 return { b, pb, y, x };
@@ -136,4 +136,30 @@ export class LUDecompositionStrategy implements MethodStrategy<
             return { error: "Nieprawidłowy format danych wejściowych." };
         }
     }
+}
+
+export function createPlaceholder(
+    n: number,
+    vectorsCount: number,
+) {
+    const zeroMatrix = Array.from({ length: n }, () =>
+        new Array<number>(n).fill(0),
+    );
+    const zeroVec = new Array<number>(n).fill(0);
+    return {
+        value: Array.from({ length: vectorsCount }, () => zeroVec),
+        iterations: [
+            {
+                P: zeroMatrix,
+                L: zeroMatrix,
+                U: zeroMatrix,
+                solutions: Array.from({ length: vectorsCount }, () => ({
+                    b: zeroVec,
+                    pb: zeroVec,
+                    y: zeroVec,
+                    x: zeroVec,
+                })),
+            },
+        ],
+    };
 }

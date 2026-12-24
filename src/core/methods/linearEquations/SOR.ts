@@ -42,18 +42,15 @@ export class SORStrategy implements MethodStrategy<
             methodName: "Metoda nadrelaksacji",
             omega,
             stepFn: (workA, workB, xPrev) => {
-                const n = workA.length;
                 const xNext = [...xPrev];
-                for (let i = 0; i < n; i++) {
-                    let sum = 0;
-                    for (let j = 0; j < n; j++) {
-                        if (j !== i) {
-                            sum += workA[i]![j]! * xNext[j]!;
-                        }
-                    }
-                    const xGS = (workB[i]! - sum) / workA[i]![i]!;
+                workA.forEach((row, i) => {
+                    const sum = row.reduce(
+                        (acc, val, j) => (j !== i ? acc + val * xNext[j]! : acc),
+                        0,
+                    );
+                    const xGS = (workB[i]! - sum) / row[i]!;
                     xNext[i] = (1 - omega) * xPrev[i]! + omega * xGS;
-                }
+                });
                 return xNext;
             },
         });

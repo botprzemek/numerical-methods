@@ -87,6 +87,7 @@ export function compileExpression(
         if (previous && endsOperand(previous) && startsOperand(token)) {
             parts.push("*");
         }
+
         parts.push(token.text);
     });
 
@@ -111,6 +112,7 @@ export function compileExpression(
         if (Number.isNaN(result)) {
             throw new Error("Nieprawidłowy wynik ewaluacji (NaN)");
         }
+
         return result;
     };
 }

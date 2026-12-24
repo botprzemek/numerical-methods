@@ -22,7 +22,10 @@ export function useDynamicList<T>(
     };
 
     const remove = (index: number) => {
-        if (items.value.length <= minLength) return;
+        if (items.value.length <= minLength) {
+            return;
+        }
+
         items.value.splice(index, 1);
         options?.onChange?.();
     };
@@ -31,7 +34,9 @@ export function useDynamicList<T>(
         const target = direction === "up" ? index - 1 : index + 1;
         const current = items.value[index];
         const other = items.value[target];
-        if (!current || !other) return;
+        if (!current || !other) {
+            return;
+        }
 
         items.value[index] = other;
         items.value[target] = current;

@@ -7,6 +7,7 @@ export default defineConfig({
     },
     rules: {
         "eslint/no-unused-vars": "error",
+        "typescript/no-implied-eval": "off",
     },
     overrides: [
         {

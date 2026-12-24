@@ -1,42 +1,47 @@
-# numerical-methods
+# Numerical Methods - [View here](https://numerical-methods.botprzemek.workers.dev/)
 
-This template should help get you started developing with Vue 3 in Vite.
+Application for learning numerical methods, error theory, and linear system perturbation analysis. Made in collaboration with Applied Mathematics students from the Silesian University of Technology (POLSL).
 
-## Recommended IDE Setup
+## Featured methods
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+### Error theory
 
-## Recommended Browser Setup
+- Absolute, relative & percentage Error,
+- Error propagation,
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-    - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-    - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-    - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-    - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+### Linear equations
 
-## Type Support for `.vue` Imports in TS
+- Gaussian elimination,
+- LU decomposition,
+- Iterative solvers - Jacobi, GaussSeidel and SOR,
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+### Perturbation & error bound analysis
 
-## Customize configuration
+- **Direct Methods (`LinearPerturbationResearch`)**: Analyzes sensitivity to perturbations $\Delta A$ and $\Delta b$, condition number $\kappa(A)$, theoretical error bounds, and per-component comparisons.
+- **Iterative Methods (`IterativeErrorResearch`)**: Computes method-independent lower/upper bounds and iteration-matrix $G$ upper bound when $\|G\| < 1$ across $\ell_\infty$ and $\ell_1$ norms.
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## Development
 
-## Project Setup
-
-```sh
+```bash
+# Install dependencies
 npm install
-```
 
-### Compile and Hot-Reload for Development
-
-```sh
+# Start development server
 npm run dev
-```
 
-### Type-Check, Compile and Minify for Production
-
-```sh
+# Build for production
 npm run build
+
+# Run unit tests
+npm run test
+
+# Run type-aware linter
+npm run lint
+
+# Format source files
+npm run format
+
+# Deploy preview / production to Cloudflare
+npm run preview
+npm run deploy
 ```

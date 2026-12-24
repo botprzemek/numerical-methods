@@ -22,10 +22,7 @@ export interface ChartData<TType extends ChartType = ChartType> {
     datasets: ChartDataset<TType>[];
 }
 
-export type ChartOptions<_TType extends ChartType = ChartType> = Record<
-    string,
-    unknown
->;
+export type ChartOptions = Record<string, unknown>;
 
 export interface MethodItem {
     id: string;
@@ -69,7 +66,7 @@ export type Token =
 
 export interface CalculationChartData<TType extends ChartType = "line"> {
     data: ChartData<TType>;
-    options?: ChartOptions<TType>;
+    options?: ChartOptions;
 }
 
 export type CalculationResult<
@@ -115,10 +112,10 @@ export interface AbsRelErrorIteration {
     step: number;
     x: number;
     approx: number;
-    bb: number;
-    bw: number | null;
-    bp: string;
-    bpRaw: number;
+    absError: number;
+    relError: number | null;
+    pctError: string;
+    pctErrorRaw: number;
 }
 
 export interface ErrorPropagationIteration {
@@ -189,62 +186,6 @@ export interface IterativeLinearParams {
 export interface SORParams extends IterativeLinearParams {
     omega?: number | string;
 }
-
-export type LinearLeastSquaresExtra = {
-    equation: string;
-    rSquared: string;
-};
-
-export type PolynomialApproximationExtra = {
-    polynomial: string;
-};
-
-export type LagrangeInterpolationExtra = {
-    polynomial: string;
-};
-
-export type NewtonInterpolationExtra = {
-    polynomial: string;
-    tableHeaders: string[];
-};
-
-export type BisectionMethodExtra = {
-    root: number;
-    fxRoot: number;
-    totalIterations: number;
-};
-
-export type NewtonMethodExtra = {
-    root: number;
-    fxRoot: number;
-    totalIterations: number;
-};
-
-export type CentralDifferenceExtra = {
-    details: { fxPlusH: number; fxMinusH: number; formula: string };
-};
-
-export type ForwardDifferenceExtra = {
-    details: { fx0: number; fx0PlusH: number; formula: string };
-};
-
-export type GaussQuadratureExtra = {
-    integralValue: number;
-    jacobian: number;
-};
-
-export type NewtonCotesExtra = {
-    integralValue: number;
-    stepSize: number;
-};
-
-export type EulerExtra = {
-    stepSize: number;
-};
-
-export type RK4Extra = {
-    stepSize: number;
-};
 
 export type CompiledExpression = (...values: number[]) => number;
 
