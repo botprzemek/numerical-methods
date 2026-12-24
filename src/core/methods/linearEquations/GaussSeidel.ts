@@ -31,17 +31,14 @@ export class GaussSeidelStrategy implements MethodStrategy<
         return runIterativeLinearSolver(params, {
             methodName: "Metoda Gaussa-Seidla",
             stepFn: (workA, workB, xPrev) => {
-                const n = workA.length;
                 const xNext = [...xPrev];
-                for (let i = 0; i < n; i++) {
-                    let sum = 0;
-                    for (let j = 0; j < n; j++) {
-                        if (j !== i) {
-                            sum += workA[i]![j]! * xNext[j]!;
-                        }
-                    }
-                    xNext[i] = (workB[i]! - sum) / workA[i]![i]!;
-                }
+                workA.forEach((row, i) => {
+                    const sum = row.reduce(
+                        (acc, val, j) => (j !== i ? acc + val * xNext[j]! : acc),
+                        0,
+                    );
+                    xNext[i] = (workB[i]! - sum) / row[i]!;
+                });
                 return xNext;
             },
         });

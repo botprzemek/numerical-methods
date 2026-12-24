@@ -42,46 +42,57 @@ export function useMethodCalculation<
         if (rawResult.value !== null) {
             return rawResult.value;
         }
+
         if (isLoading.value && !error.value && options?.placeholderResult) {
             return options.placeholderResult();
         }
+
         return null;
     });
 
     const calculate = async () => {
         const calcId = ++latestCalcId;
+        if (calcId !== latestCalcId) {
+            return;
+        }
+
         try {
-            if (import.meta.env.DEV) {
-                await new Promise((resolve) => setTimeout(resolve, 600));
-            }
             const strategy = await getActive<TStrategy>();
-            if (calcId !== latestCalcId) return;
-            if (strategy) {
-                options?.onStrategyLoaded?.(strategy);
-                const res = strategy.execute(getParams());
-                if (isCalculationError(res)) {
-                    error.value = res.error;
-                    rawResult.value = null;
-                } else {
-                    error.value = null;
-                    rawResult.value = res as TResult;
-                }
-                await nextTick();
+            if (!strategy || calcId !== latestCalcId) {
+                return;
+            }
+
+            options?.onStrategyLoaded?.(strategy);
+            const res = strategy.execute(getParams());
+            if (isCalculationError(res)) {
+                error.value = res.error;
+                rawResult.value = null;
+            } else {
+                error.value = null;
+                rawResult.value = res as TResult;
+            }
+
+            await nextTick();
+        } catch (err) {
+            if (calcId === latestCalcId) {
+                error.value =
+                    err instanceof Error
+                        ? `Błąd podczas ładowania lub wykonywania metody: ${err.message}`
+                        : "Wystąpił nieoczekiwany błąd podczas obliczeń.";
+                rawResult.value = null;
             }
         } finally {
-            if (calcId === latestCalcId) {
-                if (
-                    isLoading.value &&
-                    typeof requestAnimationFrame === "function"
-                ) {
-                    requestAnimationFrame(() => {
-                        if (calcId === latestCalcId) {
-                            isLoading.value = false;
-                        }
-                    });
-                } else {
-                    isLoading.value = false;
-                }
+            if (
+                !isLoading.value ||
+                typeof requestAnimationFrame !== "function"
+            ) {
+                isLoading.value = false;
+            } else {
+                requestAnimationFrame(() => {
+                    if (calcId === latestCalcId) {
+                        isLoading.value = false;
+                    }
+                });
             }
         }
     };
@@ -91,6 +102,7 @@ export function useMethodCalculation<
             clearTimeout(debounceTimer);
             debounceTimer = null;
         }
+
         void calculate();
     };
 
@@ -101,7 +113,10 @@ export function useMethodCalculation<
     watch(
         watchSources,
         () => {
-            if (debounceTimer) clearTimeout(debounceTimer);
+            if (debounceTimer) {
+                clearTimeout(debounceTimer);
+            }
+
             debounceTimer = setTimeout(() => {
                 void calculate();
             }, options?.debounceMs ?? 300);
@@ -110,7 +125,11 @@ export function useMethodCalculation<
     );
 
     onUnmounted(() => {
-        if (debounceTimer) clearTimeout(debounceTimer);
+        if (!debounceTimer) {
+            return;
+        }
+
+        clearTimeout(debounceTimer);
     });
 
     return {

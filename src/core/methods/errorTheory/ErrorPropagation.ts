@@ -100,7 +100,7 @@ export class ErrorPropagationStrategy implements MethodStrategy<
 
             iterations.push({
                 step: varName,
-                val: currentVarsObj[varName],
+                val,
                 delta: delta,
                 deriv: partialDeriv.toFixed(5),
                 contribution: partialErrorContribution.toFixed(5),
@@ -131,4 +131,31 @@ export class ErrorPropagationStrategy implements MethodStrategy<
             },
         };
     }
+}
+
+export function createPlaceholder(
+    variables: { name: string; value: number; delta: number }[],
+) {
+    return {
+        value: "0.0000",
+        errorEstimate: 0,
+        iterations: variables.map((v) => ({
+            step: v.name,
+            val: v.value,
+            delta: v.delta,
+            deriv: "0.00000",
+            contribution: "0.00000",
+        })),
+        chartData: {
+            data: {
+                labels: variables.map((v) => `Δ${v.name}`),
+                datasets: [
+                    {
+                        label: "Udział zmiennej w błędzie całkowitym",
+                        data: variables.map(() => 0),
+                    },
+                ],
+            },
+        },
+    };
 }

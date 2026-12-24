@@ -2,9 +2,9 @@ import {
     computeResidualNorm,
     hasNonFinite,
     isStrictlyDiagonallyDominant,
-    parseMatrix,
     parseVector,
     reorderForNonZeroDiagonal,
+    validateLinearSystem,
 } from "@/core/MatrixUtils";
 import type {
     CalculationOutcome,
@@ -89,21 +89,11 @@ export function runIterativeLinearSolver(
     },
 ): CalculationOutcome<IterativeLinearStep, IterativeLinearExtra> {
     try {
-        const A = parseMatrix(params.matrixA);
-        const b = parseVector(params.vectorB);
-        const n = A.length;
-
-        if (n === 0 || b.length !== n || A.some((r) => r.length !== n)) {
-            return {
-                error: "Błąd: Wymiary macierzy A i wektora b muszą być spójne (n x n oraz n).",
-            };
+        const validated = validateLinearSystem(params.matrixA, params.vectorB);
+        if ("error" in validated) {
+            return { error: validated.error };
         }
-
-        if (hasNonFinite([...A.flat(), ...b])) {
-            return {
-                error: "Błąd: Wszystkie pola macierzy A i wektora b muszą zawierać liczby.",
-            };
-        }
+        const { A, b, n } = validated;
 
         const reordered = reorderForNonZeroDiagonal(A, b);
         if (!reordered) {
@@ -172,13 +162,10 @@ export function runIterativeLinearSolver(
                 };
             }
 
-            let diff = 0;
-            for (let i = 0; i < n; i++) {
-                const d = Math.abs(xNext[i]! - xPrev[i]!);
-                if (d > diff) {
-                    diff = d;
-                }
-            }
+            const diff = Math.max(
+                0,
+                ...xNext.map((val, i) => Math.abs(val - xPrev[i]!)),
+            );
             lastDiff = diff;
 
             const resNorm = computeResidualNorm(workA, workB, xNext);
@@ -242,4 +229,32 @@ export function runIterativeLinearSolver(
     } catch {
         return { error: "Nieprawidłowy format danych wejściowych." };
     }
+}
+
+export function createPlaceholder(n: number, kCount: number) {
+    const zeroVec = new Array<number>(n).fill(0);
+    const dummyIterations = Array.from({ length: kCount }, (_, idx) => ({
+        iteration: idx + 1,
+        values: zeroVec,
+        diff: 0,
+        residualNorm: 0,
+    }));
+    return {
+        value: zeroVec,
+        errorEstimate: 0,
+        converged: true,
+        totalIterations: kCount,
+        isDiagonallyDominant: true,
+        rowsReordered: false,
+        iterations: dummyIterations,
+        chartData: {
+            data: {
+                labels: dummyIterations.map((it) => `k=${it.iteration}`),
+                datasets: Array.from({ length: n }, (_, i) => ({
+                    label: `x${i + 1}`,
+                    data: dummyIterations.map(() => 0),
+                })),
+            },
+        },
+    };
 }

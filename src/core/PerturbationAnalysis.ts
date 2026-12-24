@@ -1,3 +1,5 @@
+import { findPivotRow } from "@/core/MatrixUtils";
+
 export type MatrixNormType = "inf" | "1";
 
 export enum ConditioningLevel {
@@ -27,7 +29,6 @@ export interface PerturbationAnalysisInput {
     deltaA: number[][];
     deltaB: number[];
     normType?: MatrixNormType;
-    /** Optional solution of the perturbed system from an iterative method */
     methodPerturbedSolution?: number[];
 }
 
@@ -63,10 +64,14 @@ export function vectorNorm(
     v: number[],
     normType: MatrixNormType = "inf",
 ): number {
-    if (v.length === 0) return 0;
+    if (v.length === 0) {
+        return 0;
+    }
+
     if (normType === "1") {
         return v.reduce((sum, val) => sum + Math.abs(val), 0);
     }
+
     return v.reduce((max, val) => Math.max(max, Math.abs(val)), 0);
 }
 
@@ -75,38 +80,26 @@ export function matrixNorm(
     normType: MatrixNormType = "inf",
 ): number {
     const n = A.length;
-    if (n === 0) return 0;
+    if (n === 0) {
+        return 0;
+    }
 
     if (normType === "1") {
-        // Induced 1-norm: maximum absolute column sum
-        const cols = A[0]!.length;
-        let maxColSum = 0;
-        for (let j = 0; j < cols; j++) {
-            let colSum = 0;
-            for (let i = 0; i < n; i++) {
-                colSum += Math.abs(A[i]![j]!);
-            }
-            if (colSum > maxColSum) maxColSum = colSum;
-        }
-        return maxColSum;
+        const colIndices = Array.from({ length: A[0]!.length }, (_, j) => j);
+        return Math.max(
+            0,
+            ...colIndices.map((j) =>
+                A.reduce((sum, row) => sum + Math.abs(row[j]!), 0),
+            ),
+        );
     }
 
-    // Induced infinity-norm: maximum absolute row sum
-    let maxRowSum = 0;
-    for (let i = 0; i < n; i++) {
-        let rowSum = 0;
-        for (let j = 0; j < A[i]!.length; j++) {
-            rowSum += Math.abs(A[i]![j]!);
-        }
-        if (rowSum > maxRowSum) maxRowSum = rowSum;
-    }
-    return maxRowSum;
+    return Math.max(
+        0,
+        ...A.map((row) => row.reduce((sum, v) => sum + Math.abs(v), 0)),
+    );
 }
 
-/**
- * Solves Ax = b in full floating-point precision using Gaussian elimination
- * with partial pivoting. Returns null if A is singular.
- */
 export function solveLinearSystem(A: number[][], b: number[]): number[] | null {
     const n = A.length;
     if (n === 0 || b.length !== n || A.some((row) => row.length !== n)) {
@@ -117,15 +110,8 @@ export function solveLinearSystem(A: number[][], b: number[]): number[] | null {
     const rhs = [...b];
 
     for (let k = 0; k < n; k++) {
-        let maxRow = k;
-        let maxVal = Math.abs(M[k]![k]!);
-        for (let i = k + 1; i < n; i++) {
-            const val = Math.abs(M[i]![k]!);
-            if (val > maxVal) {
-                maxVal = val;
-                maxRow = i;
-            }
-        }
+        const maxRow = findPivotRow(M, k);
+        const maxVal = Math.abs(M[maxRow]![k]!);
 
         if (maxVal < PIVOT_EPS) {
             return null;
@@ -163,10 +149,6 @@ export function solveLinearSystem(A: number[][], b: number[]): number[] | null {
     return x;
 }
 
-/**
- * Computes the inverse of square matrix A using Gauss-Jordan elimination
- * with partial pivoting. Returns null if A is singular.
- */
 export function invertMatrix(A: number[][]): number[][] | null {
     const n = A.length;
     if (n === 0 || A.some((row) => row.length !== n)) {
@@ -179,15 +161,8 @@ export function invertMatrix(A: number[][]): number[][] | null {
     ]);
 
     for (let k = 0; k < n; k++) {
-        let maxRow = k;
-        let maxVal = Math.abs(aug[k]![k]!);
-        for (let i = k + 1; i < n; i++) {
-            const val = Math.abs(aug[i]![k]!);
-            if (val > maxVal) {
-                maxVal = val;
-                maxRow = i;
-            }
-        }
+        const maxRow = findPivotRow(aug, k);
+        const maxVal = Math.abs(aug[maxRow]![k]!);
 
         if (maxVal < PIVOT_EPS) {
             return null;
@@ -304,7 +279,6 @@ export function analyzePerturbation(
     let boundNote: string | undefined;
 
     if (normDeltaA === 0) {
-        // Perturbation of b only: ||Δx|| / ||x|| <= κ(A) * ||Δb|| / ||b||
         theoreticalAbsBound = normAInv * normDeltaB;
         if (normB > 1e-15) {
             theoreticalBound = condA * relDeltaB;
@@ -314,8 +288,6 @@ export function analyzePerturbation(
                 "Wektor b jest zerowy — względne oszacowanie teoretyczne (||Δb|| / ||b||) nie jest zdefiniowane.";
         }
     } else {
-        // General perturbation of A (and possibly b):
-        // ||Δx|| / ||x|| <= (κ(A) / (1 - κ(A) * ||ΔA|| / ||A||)) * (||ΔA|| / ||A|| + ||Δb|| / ||b||)
         const stabilityFactor = condA * relDeltaA;
         if (stabilityFactor >= 1) {
             boundApplicable = false;
@@ -401,17 +373,15 @@ export interface IterativeErrorBoundsResult {
     normR: number;
     actualAbsError: number | null;
     actualRelError: number | null;
-    // Tw. 13 (independent of method, lower and upper)
-    tw13AbsLower: number;
-    tw13AbsUpper: number;
-    tw13RelLower: number | null;
-    tw13RelUpper: number | null;
-    // Tw. 18 (upper bound, dependent on Q and G = I - Q^-1 A)
+    th13AbsLower: number;
+    th13AbsUpper: number;
+    th13RelLower: number | null;
+    th13RelUpper: number | null;
     normG: number | null;
     stepDiff: number | null;
-    tw18AbsUpper: number | null;
-    tw18Applicable: boolean;
-    tw18Note: string | null;
+    th18AbsUpper: number | null;
+    th18Applicable: boolean;
+    th18Note: string | null;
 }
 
 function multiplyMatrices(A: number[][], B: number[][]): number[][] {
@@ -428,6 +398,7 @@ function multiplyMatrices(A: number[][], B: number[][]): number[][] {
             }
         }
     }
+
     return C;
 }
 
@@ -439,7 +410,6 @@ export function computeIterationMatrixG(
     const n = A.length;
     if (n === 0 || A.some((r) => r.length !== n)) return null;
 
-    // A = L + D + U
     const D: number[][] = Array.from({ length: n }, () =>
         new Array<number>(n).fill(0),
     );
@@ -460,24 +430,16 @@ export function computeIterationMatrixG(
     }
 
     if (method === "jacobi") {
-        // Q = D, G = -D^-1 (L + U)
-        const G: number[][] = Array.from({ length: n }, () =>
-            new Array<number>(n).fill(0),
-        );
-        for (let i = 0; i < n; i++) {
-            const dii = D[i]![i]!;
-            if (Math.abs(dii) < 1e-12) return null;
-            for (let j = 0; j < n; j++) {
-                if (i !== j) {
-                    G[i]![j] = -(L[i]![j]! + U[i]![j]!) / dii;
-                }
-            }
-        }
-        return G;
+        if (D.some((row, i) => Math.abs(row[i]!) < 1e-12)) return null;
+        return D.map((row, i) => {
+            const dii = row[i]!;
+            return row.map((_, j) =>
+                i !== j ? -(L[i]![j]! + U[i]![j]!) / dii : 0,
+            );
+        });
     }
 
     if (method === "gauss-seidel") {
-        // Q = D + L, G = -(D + L)^-1 U
         const Q = D.map((row, i) => row.map((v, j) => v + L[i]![j]!));
         const QInv = invertMatrix(Q);
         if (!QInv) return null;
@@ -485,7 +447,6 @@ export function computeIterationMatrixG(
         return multiplyMatrices(QInv, negU);
     }
 
-    // SOR: Q = (1/ω)(D + ωL), G = (D + ωL)^-1 (-ωU + (1 - ω)D)
     const DPlusOmegaL = D.map((row, i) =>
         row.map((v, j) => v + omega * L[i]![j]!),
     );
@@ -530,22 +491,17 @@ export function analyzeIterativeErrorBounds(params: {
     const { normA, normAInv, condA } = condInfo;
     const normB = vectorNorm(b, normType);
 
-    // Residual r = b - A * xApprox
-    const r = new Array<number>(n).fill(0);
-    for (let i = 0; i < n; i++) {
-        let ax = 0;
-        for (let j = 0; j < n; j++) {
-            ax += A[i]![j]! * xApprox[j]!;
-        }
-        r[i] = b[i]! - ax;
-    }
+    const r = A.map(
+        (row, i) =>
+            b[i]! - row.reduce((ax, val, j) => ax + val * xApprox[j]!, 0),
+    );
     const normR = vectorNorm(r, normType);
 
-    const tw13AbsLower = normA > 0 ? normR / normA : 0;
-    const tw13AbsUpper = normAInv * normR;
-    const tw13RelLower =
+    const th13AbsLower = normA > 0 ? normR / normA : 0;
+    const th13AbsUpper = normAInv * normR;
+    const th13RelLower =
         normB > 1e-15 && condA > 0 ? (1 / condA) * (normR / normB) : null;
-    const tw13RelUpper = normB > 1e-15 ? condA * (normR / normB) : null;
+    const th13RelUpper = normB > 1e-15 ? condA * (normR / normB) : null;
 
     let actualAbsError: number | null = null;
     let actualRelError: number | null = null;
@@ -567,21 +523,21 @@ export function analyzeIterativeErrorBounds(params: {
               )
             : null;
 
-    let tw18AbsUpper: number | null = null;
-    let tw18Applicable = false;
-    let tw18Note: string | null = null;
+    let th18AbsUpper: number | null = null;
+    let th18Applicable = false;
+    let th18Note: string | null = null;
 
     if (normG === null) {
-        tw18Note =
+        th18Note =
             "Nie można wyznaczyć macierzy iteracji G (osobliwa macierz Q).";
     } else if (normG >= 1) {
-        tw18Note = `||G|| = ${normG.toFixed(4)} ≥ 1 w wybranej normie — twierdzenie 18 nie gwarantuje oszacowania z góry (wymagane ||G|| < 1).`;
+        th18Note = `||G|| = ${normG.toFixed(4)} ≥ 1 w wybranej normie — twierdzenie 18 nie gwarantuje oszacowania z góry (wymagane ||G|| < 1).`;
     } else if (stepDiff === null) {
-        tw18Note =
+        th18Note =
             "Brak poprzedniego przybliżenia x^(k-1) do obliczenia ||x^(k) - x^(k-1)||.";
     } else {
-        tw18Applicable = true;
-        tw18AbsUpper = (normG / (1 - normG)) * stepDiff;
+        th18Applicable = true;
+        th18AbsUpper = (normG / (1 - normG)) * stepDiff;
     }
 
     return {
@@ -593,14 +549,14 @@ export function analyzeIterativeErrorBounds(params: {
         normR,
         actualAbsError,
         actualRelError,
-        tw13AbsLower,
-        tw13AbsUpper,
-        tw13RelLower,
-        tw13RelUpper,
+        th13AbsLower,
+        th13AbsUpper,
+        th13RelLower,
+        th13RelUpper,
         normG,
         stepDiff,
-        tw18AbsUpper,
-        tw18Applicable,
-        tw18Note,
+        th18AbsUpper,
+        th18Applicable,
+        th18Note,
     };
 }

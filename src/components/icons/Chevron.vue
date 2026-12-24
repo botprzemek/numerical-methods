@@ -1,17 +1,6 @@
-<script setup lang="ts">
-withDefaults(
-    defineProps<{
-        sizeClass?: string;
-    }>(),
-    {
-        sizeClass: "h-4 w-4",
-    },
-);
-</script>
-
 <template>
     <svg
-        :class="[sizeClass, 'transition-transform duration-200']"
+        class="h-4 w-4 transition-transform duration-200"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

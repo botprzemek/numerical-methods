@@ -30,20 +30,14 @@ export class JacobiStrategy implements MethodStrategy<
     ): CalculationOutcome<IterativeLinearStep, IterativeLinearExtra> {
         return runIterativeLinearSolver(params, {
             methodName: "Metoda Jacobiego",
-            stepFn: (workA, workB, xPrev) => {
-                const n = workA.length;
-                const xNext = new Array<number>(n).fill(0);
-                for (let i = 0; i < n; i++) {
-                    let sum = 0;
-                    for (let j = 0; j < n; j++) {
-                        if (j !== i) {
-                            sum += workA[i]![j]! * xPrev[j]!;
-                        }
-                    }
-                    xNext[i] = (workB[i]! - sum) / workA[i]![i]!;
-                }
-                return xNext;
-            },
+            stepFn: (workA, workB, xPrev) =>
+                workA.map((row, i) => {
+                    const sum = row.reduce(
+                        (acc, val, j) => (j !== i ? acc + val * xPrev[j]! : acc),
+                        0,
+                    );
+                    return (workB[i]! - sum) / row[i]!;
+                }),
         });
     }
 }

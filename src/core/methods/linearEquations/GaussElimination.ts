@@ -1,4 +1,4 @@
-import { hasNonFinite, parseMatrix, parseVector } from "@/core/MatrixUtils";
+import { findPivotRow, validateLinearSystem } from "@/core/MatrixUtils";
 import type {
     BackSubstitutionStep,
     CalculationOutcome,
@@ -7,7 +7,7 @@ import type {
 } from "@/types";
 
 export class GaussEliminationStrategy implements MethodStrategy<
-    Record<string, any>,
+    Record<string, unknown>,
     GaussEliminationStep
 > {
     id = "gauss-elimination";
@@ -39,53 +39,38 @@ export class GaussEliminationStrategy implements MethodStrategy<
     execute(
         params: Record<string, any>,
     ): CalculationOutcome<GaussEliminationStep> {
+        const validated = validateLinearSystem(params.matrixA, params.vectorB);
+        if ("error" in validated) {
+            return { error: validated.error };
+        }
+        const { A, b, n } = validated;
+
         try {
-            const A = parseMatrix(params.matrixA);
-            const b = parseVector(params.vectorB);
-            const n = A.length;
-
-            if (n === 0 || b.length !== n || A.some((r) => r.length !== n)) {
-                return {
-                    error: "Błąd: Wymiary macierzy A i wektora b muszą być spójne (n x n oraz n).",
-                };
-            }
-
-            if (hasNonFinite([...A.flat(), ...b])) {
-                return {
-                    error: "Błąd: Wszystkie pola macierzy A i wektora b muszą zawierać liczby.",
-                };
-            }
-
             const M = A.map((row) => [...row]);
             const vecB = [...b];
             const steps: GaussEliminationStep[] = [];
 
             for (let k = 0; k < n - 1; k++) {
-                let maxRow = k;
-                for (let i = k + 1; i < n; i++) {
-                    if (Math.abs(M[i][k]) > Math.abs(M[maxRow][k])) {
-                        maxRow = i;
-                    }
-                }
+                const maxRow = findPivotRow(M, k);
 
-                if (Math.abs(M[maxRow][k]) < 1e-12) {
+                if (Math.abs(M[maxRow]![k]!) < 1e-12) {
                     return {
                         error: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
                     };
                 }
 
                 if (maxRow !== k) {
-                    [M[k], M[maxRow]] = [M[maxRow], M[k]];
-                    [vecB[k], vecB[maxRow]] = [vecB[maxRow], vecB[k]];
+                    [M[k], M[maxRow]] = [M[maxRow]!, M[k]!];
+                    [vecB[k], vecB[maxRow]] = [vecB[maxRow]!, vecB[k]!];
                 }
 
                 for (let i = k + 1; i < n; i++) {
-                    const factor = M[i][k] / M[k][k];
-                    M[i][k] = 0;
+                    const factor = M[i]![k]! / M[k]![k]!;
+                    M[i]![k] = 0;
                     for (let j = k + 1; j < n; j++) {
-                        M[i][j] -= factor * M[k][j];
+                        M[i]![j]! -= factor * M[k]![j]!;
                     }
-                    vecB[i] -= factor * vecB[k];
+                    vecB[i]! -= factor * vecB[k]!;
                 }
 
                 steps.push({
@@ -101,20 +86,22 @@ export class GaussEliminationStrategy implements MethodStrategy<
             const backSubSteps: BackSubstitutionStep[] = [];
 
             for (let i = n - 1; i >= 0; i--) {
-                if (Math.abs(M[i][i]) < 1e-12) {
+                if (Math.abs(M[i]![i]!) < 1e-12) {
                     return {
                         error: "Błąd: Macierz jest osobliwa lub prawie osobliwa (dzielenie przez 0).",
                     };
                 }
 
-                let sum = 0;
-                for (let j = i + 1; j < n; j++) {
-                    sum += M[i][j] * x[j];
-                }
-                x[i] = (vecB[i] - sum) / M[i][i];
+                const sum = M[i]!
+                    .slice(i + 1)
+                    .reduce(
+                        (acc, val, offset) => acc + val * x[i + 1 + offset]!,
+                        0,
+                    );
+                x[i] = (vecB[i]! - sum) / M[i]![i]!;
 
-                const bStr = vecB[i].toFixed(2);
-                const diagStr = M[i][i].toFixed(2);
+                const bStr = vecB[i]!.toFixed(2);
+                const diagStr = M[i]![i]!.toFixed(2);
                 const sumRounded = Number(sum.toFixed(2));
 
                 let expression: string;
@@ -129,7 +116,7 @@ export class GaussEliminationStrategy implements MethodStrategy<
                 backSubSteps.unshift({
                     varName: `x${i + 1}`,
                     expression,
-                    val: Number(x[i].toFixed(4)),
+                    val: Number(x[i]!.toFixed(4)),
                 });
             }
 
@@ -148,4 +135,32 @@ export class GaussEliminationStrategy implements MethodStrategy<
             return { error: "Nieprawidłowy format danych wejściowych." };
         }
     }
+}
+
+export function createPlaceholder(n: number) {
+    const zeroMatrix = Array.from({ length: n }, () =>
+        new Array<number>(n).fill(0),
+    );
+    const zeroVec = new Array<number>(n).fill(0);
+    const elimSteps = Array.from({ length: Math.max(0, n - 1) }, (_, k) => ({
+        type: "elimination" as const,
+        step: k + 1,
+        desc: `Eliminacja dla kolumny ${k + 1}`,
+        matrixState: zeroMatrix,
+        vectorState: zeroVec,
+    }));
+    const backStep = {
+        type: "back-substitution" as const,
+        step: n,
+        desc: "Postępowanie wstecz (rozwiązanie układu trójkątnego)",
+        backSubSteps: Array.from({ length: n }, (_, i) => ({
+            varName: `x${i + 1}`,
+            expression: "(0.00 - 0.00) / 1.00",
+            val: 0,
+        })),
+    };
+    return {
+        value: zeroVec,
+        iterations: [...elimSteps, backStep],
+    };
 }
